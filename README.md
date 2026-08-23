@@ -16,9 +16,11 @@ trustworthy.
 
 **UI**: a dark terminal/phosphor theme — near-black background, warm amber
 accent, all-monospace (JetBrains Mono) throughout, bracketed `[ ]`-style
-status indicators in place of icons. Each page shows a small "quick setup"
-section up front and tucks everything else behind labeled, collapsible
-"Advanced" sections (native `<details>`, no JS framework needed). TUN
+status indicators in place of icons. Config generation is a guided
+**5-step wizard** (Link → DNS → Security → Extras → Review), not one long
+form — a numbered stepper at the top tracks progress, each step shows only
+what's relevant to that decision, and the config regenerates live in the
+background the whole time so it's ready the instant you reach Review. TUN
 interface name, MTU, and log level aren't fields at all — fixed to
 `singbox_tun`, `9000`, and `warn`, since essentially nobody needs to change
 them.
