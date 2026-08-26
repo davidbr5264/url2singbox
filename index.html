@@ -146,7 +146,7 @@
         </fieldset>
 
         <fieldset class="opt-group">
-          <legend>Bootstrap &amp; strategy</legend>
+          <legend>Bootstrap resolver</legend>
           <label class="field">
             <span class="field-label">Bootstrap resolver <small>resolves the remote/direct servers' own hostnames — plain IP, no chicken-and-egg problem</small></span>
             <select id="optBootstrapDns">
@@ -157,17 +157,6 @@
             </select>
           </label>
           <input type="text" id="optBootstrapDnsCustom" class="field-sub" placeholder="1.1.1.1" hidden>
-
-          <label class="field">
-            <span class="field-label">IP strategy <small>sing-box <code>domain_resolver.strategy</code></small></span>
-            <select id="optDnsStrategy">
-              <option value="" selected>Default (no preference)</option>
-              <option value="prefer_ipv4">Prefer IPv4</option>
-              <option value="prefer_ipv6">Prefer IPv6</option>
-              <option value="ipv4_only">IPv4 only</option>
-              <option value="ipv6_only">IPv6 only</option>
-            </select>
-          </label>
         </fieldset>
       </div>
 
@@ -200,17 +189,6 @@
             <span class="toggle-track"><span class="toggle-thumb"></span></span>
             <span class="toggle-text">Reject IPv6<small>drops IPv6 that reaches the tunnel — true leak-proofing needs it disabled at the OS/adapter level too</small></span>
           </label>
-          <label class="field">
-            <span class="field-label">Force a TLS fingerprint <small>off by default — v2rayN never forces one; this is this tool's own addition</small></span>
-            <select id="optForceFingerprint">
-              <option value="" selected>Off — use exactly what the link specifies</option>
-              <option value="chrome">Force Chrome</option>
-              <option value="firefox">Force Firefox</option>
-              <option value="safari">Force Safari</option>
-              <option value="ios">Force iOS</option>
-              <option value="randomized">Force randomized</option>
-            </select>
-          </label>
         </fieldset>
 
         <fieldset class="opt-group">
@@ -231,16 +209,6 @@
             <input type="checkbox" id="optStrictRoute" checked>
             <span class="toggle-track"><span class="toggle-thumb"></span></span>
             <span class="toggle-text">Strict route<small>forces all system traffic into the TUN, even off-subnet</small></span>
-          </label>
-          <label class="field">
-            <span class="field-label">ICMP routing <small>ping/traceroute policy</small></span>
-            <select id="optIcmpRouting">
-              <option value="rule" selected>Follow ordinary routing rules</option>
-              <option value="direct">Always direct</option>
-              <option value="unreachable">Reject — unreachable reply</option>
-              <option value="drop">Reject — silent drop</option>
-              <option value="reply">Reject — fake reply</option>
-            </select>
           </label>
           <label class="toggle">
             <input type="checkbox" id="optTlsFragment">
@@ -434,40 +402,6 @@
 </main>
 
 <script src="app.js"></script>
-<script>
-(function () {
-  var TOTAL_STEPS = 5;
-  var current = 1;
-  var furthest = 1;
 
-  function render() {
-    document.querySelectorAll(".step-panel").forEach(function (el) {
-      el.dataset.active = Number(el.dataset.step) === current ? "1" : "0";
-    });
-    document.querySelectorAll(".step-item").forEach(function (el) {
-      var n = Number(el.dataset.stepBtn);
-      el.dataset.state = n === current ? "current" : (n < furthest || n < current ? "done" : "upcoming");
-    });
-    var stepper = document.querySelector(".stepper");
-    if (stepper) window.scrollTo({ top: stepper.offsetTop - 12, behavior: "smooth" });
-  }
-
-  function goTo(n) {
-    n = Math.max(1, Math.min(TOTAL_STEPS, n));
-    current = n;
-    if (n > furthest) furthest = n;
-    render();
-  }
-
-  document.querySelectorAll("[data-goto]").forEach(function (btn) {
-    btn.addEventListener("click", function () { goTo(Number(btn.dataset.goto)); });
-  });
-  document.querySelectorAll(".step-item").forEach(function (item) {
-    item.addEventListener("click", function () { goTo(Number(item.dataset.stepBtn)); });
-  });
-
-  render();
-})();
-</script>
 </body>
 </html>

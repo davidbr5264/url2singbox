@@ -31,6 +31,13 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const FIXED_TUN_NAME = "singbox_tun";
 const FIXED_TUN_MTU = 9000;
 const FIXED_LOG_LEVEL = "warn";
+// v2rayN itself never forces a fingerprint if the link doesn't specify
+// one, uses ordinary routing rules for ICMP, and applies no DNS strategy
+// preference by default — these three were rarely-touched advanced
+// options, so they're fixed to those same defaults rather than fields.
+const FIXED_FORCE_FINGERPRINT = "";
+const FIXED_ICMP_ROUTING = "rule";
+const FIXED_DNS_STRATEGY = "";
 
 // ============================================================
 // v2rayN-FAITHFUL DNS ADDRESS PARSING
@@ -696,14 +703,11 @@ const optionEls = {
   directDnsCustom: document.getElementById("optDirectDnsCustom"),
   remoteDns: document.getElementById("optRemoteDns"),
   remoteDnsCustom: document.getElementById("optRemoteDnsCustom"),
-  dnsStrategy: document.getElementById("optDnsStrategy"),
-  forceFingerprint: document.getElementById("optForceFingerprint"),
   blockQuic: document.getElementById("optBlockQuic"),
   blockIpv6: document.getElementById("optBlockIpv6"),
   tunAddr: document.getElementById("optTunAddr"),
   tunStack: document.getElementById("optTunStack"),
   strictRoute: document.getElementById("optStrictRoute"),
-  icmpRouting: document.getElementById("optIcmpRouting"),
   tlsFragment: document.getElementById("optTlsFragment"),
   socksEnable: document.getElementById("optSocksEnable"),
   socksPort: document.getElementById("optSocksPort"),
@@ -918,8 +922,8 @@ function readOptions() {
     bootstrapDnsCustom: optionEls.bootstrapDnsCustom.value.trim(),
     directDns: optionEls.directDns.value,
     directDnsCustom: optionEls.directDnsCustom.value.trim(),
-    dnsStrategy: optionEls.dnsStrategy.value,
-    forceFingerprint: optionEls.forceFingerprint.value,
+    dnsStrategy: FIXED_DNS_STRATEGY,
+    forceFingerprint: FIXED_FORCE_FINGERPRINT,
     blockQuic: optionEls.blockQuic.checked,
     blockIpv6: optionEls.blockIpv6.checked,
     tunName: FIXED_TUN_NAME,
@@ -927,7 +931,7 @@ function readOptions() {
     tunMtu: FIXED_TUN_MTU,
     tunStack: optionEls.tunStack.value,
     strictRoute: optionEls.strictRoute.checked,
-    icmpRouting: optionEls.icmpRouting.value,
+    icmpRouting: FIXED_ICMP_ROUTING,
     tlsFragment: optionEls.tlsFragment.checked,
     socksEnable: optionEls.socksEnable.checked,
     socksPort: parseInt(optionEls.socksPort.value, 10) || 10808,
@@ -1138,3 +1142,51 @@ els.downloadBtn.addEventListener("click", () => {
 restoreSettings();
 applyConditionalVisibility();
 applyPlatformDefaults();
+
+// ============================================================
+// WIZARD STEP NAVIGATION
+// Lives here (external app.js) rather than an inline <script> in the HTML
+// on purpose: the site's Content-Security-Policy is script-src 'self' with
+// no 'unsafe-inline', so a browser enforcing that CSP (as it does once
+// actually deployed behind _headers) silently blocks inline <script>
+// blocks entirely — which is exactly why Next/Back didn't work before.
+// ============================================================
+(function () {
+  const stepperEl = document.querySelector(".stepper");
+  if (!stepperEl) return; // page has no wizard (shouldn't happen, but don't crash if so)
+
+  const TOTAL_STEPS = document.querySelectorAll(".step-panel").length || 5;
+  let current = 1;
+  let furthest = 1;
+  let firstRender = true;
+
+  function render() {
+    document.querySelectorAll(".step-panel").forEach(el => {
+      el.dataset.active = Number(el.dataset.step) === current ? "1" : "0";
+    });
+    document.querySelectorAll(".step-item").forEach(el => {
+      const n = Number(el.dataset.stepBtn);
+      el.dataset.state = n === current ? "current" : (n < furthest || n < current ? "done" : "upcoming");
+    });
+    if (!firstRender) {
+      window.scrollTo({ top: stepperEl.offsetTop - 12, behavior: "smooth" });
+    }
+    firstRender = false;
+  }
+
+  function goTo(n) {
+    n = Math.max(1, Math.min(TOTAL_STEPS, n));
+    current = n;
+    if (n > furthest) furthest = n;
+    render();
+  }
+
+  document.querySelectorAll("[data-goto]").forEach(btn => {
+    btn.addEventListener("click", () => goTo(Number(btn.dataset.goto)));
+  });
+  document.querySelectorAll(".step-item").forEach(item => {
+    item.addEventListener("click", () => goTo(Number(item.dataset.stepBtn)));
+  });
+
+  render();
+})();

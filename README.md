@@ -54,13 +54,16 @@ Each verified directly against the real v2rayN source, not guessed:
 - **Automatic self-process exclusion**: this client's own traffic is always
   excluded from the tunnel by process name (platform-correct binary name),
   with no manual path to configure — matching v2rayN's own behavior.
-- **ICMP routing policy** and **TLS record fragmentation** (anti-DPI SNI
-  evasion) — real v2rayN TUN options.
-- **DNS strategy** (`prefer_ipv4`/`prefer_ipv6`/`ipv4_only`/`ipv6_only`) is
-  exposed and applied to `route.default_domain_resolver` and every DNS rule
-  that routes to remote/direct — the same field a real, current v2rayN bug
-  (GitHub issue #8863, Feb 2026) writes an Xray-style value into instead of
-  a sing-box-style one; this tool uses the correct sing-box strings.
+- **TLS record fragmentation** (anti-DPI SNI evasion) is exposed as a
+  toggle — a real v2rayN TUN option. **ICMP routing policy**, **DNS
+  strategy** (`domain_resolver.strategy`), and **forced TLS fingerprint**
+  are implemented in `buildConfig()` and correctly wired end-to-end, but
+  fixed to v2rayN's own defaults (ordinary routing rules for ICMP, no
+  strategy preference, no forced fingerprint) rather than exposed as UI
+  fields — they were rarely-touched advanced options, and the fields added
+  more clutter than value for most people. `FIXED_ICMP_ROUTING`,
+  `FIXED_DNS_STRATEGY`, `FIXED_FORCE_FINGERPRINT` in `app.js` if you want
+  them back as fields, or just want to change the fixed value.
 - Flow normalization (`xtls-rprx-vision-udp443` → `xtls-rprx-vision`),
   matching v2rayN's own normalization.
 
@@ -142,7 +145,14 @@ wrangler pages deploy . --project-name=config-forge
 
 The `_headers` file ships a Content-Security-Policy that blocks all outbound
 `connect-src` — a safety net confirming the page can't phone home even by
-accident, since it never needs to.
+accident, since it never needs to. **Important if you're editing this
+project**: the CSP is also `script-src 'self'` with no `'unsafe-inline'` —
+inline `<script>` blocks in the HTML are silently blocked by the browser
+once this actually deploys behind `_headers` (this bit us once already: the
+wizard's step-navigation logic originally lived in an inline `<script>` and
+the Next/Back buttons simply didn't work in production, despite working
+fine in any environment that doesn't enforce the CSP). All JavaScript needs
+to live in `app.js` or another same-origin `.js` file, never inline.
 
 ## Extending
 
