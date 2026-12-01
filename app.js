@@ -5,7 +5,7 @@
    Last checked against 2dust/v2rayN @ master (v7.25.6+, 2026-11-26):
    SingboxDnsService.cs, SingboxRoutingService.cs, SingboxOutboundService.cs,
    SingboxRulesetService.cs, BaseFmt.cs, VLESSFmt.cs, Global.cs, Sample/ —
-   validated with `sing-box check` on sing-box 1.14.4. See
+   validated with `sing-box check` on sing-box 1.14.7. See
    README.md's "Sync notes" section for what changed upstream since this
    was first written and what was and wasn't ported over as a result.
    ============================================================ */
