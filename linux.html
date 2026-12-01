@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Config Forge — vless:// to sing-box (Linux)</title>
+<title>Config Forge — Universal Share Link to sing-box (Linux)</title>
 <meta name="description" content="Convert vless:// links into sing-box client configs for Linux, generated with the same DNS/routing architecture as v2rayN's actual source code. Runs entirely in your browser — nothing is uploaded.">
 <meta name="theme-color" content="#131314">
 <meta property="og:type" content="website">
@@ -52,9 +52,9 @@
 <main class="shell">
 
   <section class="intro">
-    <p class="eyebrow">VLESS → SING-BOX · LINUX</p>
-    <h1>Transparent vless:// to sing-box configuration</h1>
-    <p class="lede" id="ledeText">Paste a <code>vless://</code> link to generate a sing-box config for Linux. Runs entirely in this tab.</p>
+    <p class="eyebrow">MULTI-PROTOCOL → SING-BOX · LINUX</p>
+    <h1>Universal share link to sing-box configuration</h1>
+    <p class="lede" id="ledeText">Paste share links (<code>vless://</code>, <code>vmess://</code>, <code>trojan://</code>, <code>ss://</code>, <code>hysteria2://</code>, <code>tuic://</code>, <code>anytls://</code>, <code>wireguard://</code>, etc.) to generate a sing-box config for Linux. Runs entirely in this tab.</p>
   </section>
 
   <!-- STEPPER -->
@@ -91,12 +91,12 @@
     <!-- STEP 1 — LINK -->
     <div class="step-panel" data-step="1" data-active="1">
       <div class="step-panel-head">
-        <h2>1. Paste your link</h2>
-        <p>Enter one <code>vless://</code> link per line — multiple links build an auto-selecting group.</p>
+        <h2>1. Paste your share links</h2>
+        <p>Enter one link per line (<code>vless://</code>, <code>vmess://</code>, <code>trojan://</code>, <code>ss://</code>, <code>hy2://</code>, <code>tuic://</code>, <code>anytls://</code>, <code>naive+https://</code>, <code>wireguard://</code>, <code>socks5://</code>, <code>http(s)://</code>) — multiple links build an auto-selecting group.</p>
       </div>
 
       <textarea id="vlessInput" class="link-input" rows="5" spellcheck="false"
-        placeholder="vless://uuid@server:443?security=reality&type=tcp&flow=xtls-rprx-vision&pbk=...&sid=...&sni=...#My-Server"></textarea>
+        placeholder="vless://... or vmess://... or trojan://... or ss://... or hysteria2://... or tuic://... or anytls://... or wireguard://..."></textarea>
 
       <div class="input-row">
         <button id="parseBtn" class="btn btn-primary">Parse links</button>
@@ -224,7 +224,8 @@
           <label class="field">
             <span class="field-label">Stack</span>
             <select id="optTunStack">
-              <option value="gvisor" selected>gvisor — safest, most compatible</option>
+              <option value="default">default — sing-box native stack (recommended for 1.15+)</option>
+              <option value="gvisor" selected>gvisor — safest, most compatible (1.14)</option>
               <option value="mixed">mixed</option>
               <option value="system">system — fastest, needs native TUN driver support</option>
             </select>
