@@ -3,17 +3,17 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>vless → sing-box · config forge (windows)</title>
+<title>Config Forge — vless:// to sing-box (Windows)</title>
 <meta name="description" content="Convert vless:// links into sing-box client configs for Windows, generated with the same DNS/routing architecture as v2rayN's actual source code. Runs entirely in your browser — nothing is uploaded.">
-<meta name="theme-color" content="#1C1D1A">
+<meta name="theme-color" content="#FFFFFF">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Config Forge — vless:// → sing-box (Windows)">
+<meta property="og:title" content="Config Forge — vless:// to sing-box (Windows)">
 <meta property="og:description" content="Convert vless:// links into a sing-box client config for Windows. Runs entirely in your browser — nothing is uploaded.">
 <meta name="twitter:card" content="summary">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22><rect width=%2224%22 height=%2224%22 fill=%22%231C1D1A%22/><path d=%22M3 19H11V11H19%22 stroke=%22%23C17A45%22 stroke-width=%222.4%22 fill=%22none%22/><rect x=%221.3%22 y=%2217.3%22 width=%223.4%22 height=%223.4%22 fill=%22%23E6E3D9%22/><rect x=%229.3%22 y=%229.3%22 width=%223.4%22 height=%223.4%22 fill=%22%23E6E3D9%22/><rect x=%2217.3%22 y=%221.3%22 width=%223.4%22 height=%223.4%22 fill=%22%23E6E3D9%22/></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22><rect width=%2224%22 height=%2224%22 rx=%226%22 fill=%22%231A73E8%22/><path d=%22M5 17H12V12H19%22 stroke=%22%23FFFFFF%22 stroke-width=%222.2%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/><circle cx=%225%22 cy=%2217%22 r=%222.2%22 fill=%22%23FFFFFF%22/><circle cx=%2212%22 cy=%2212%22 r=%222.2%22 fill=%22%23FFFFFF%22/><circle cx=%2219%22 cy=%227%22 r=%222.2%22 fill=%22%23FFFFFF%22/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Plus+Jakarta+Sans:wght@500;600;700&family=Roboto:wght@400;500&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -22,19 +22,19 @@
   <div class="top-inner">
     <div class="brand">
       <span class="brand-mark" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M3 19H11V11H19" stroke="currentColor" stroke-width="2.2"/>
-          <rect x="1.4" y="17.4" width="3.2" height="3.2" fill="currentColor"/>
-          <rect x="9.4" y="9.4" width="3.2" height="3.2" fill="currentColor"/>
-          <rect x="17.4" y="1.4" width="3.2" height="3.2" fill="currentColor"/>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M5 17H12V12H19" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="5" cy="17" r="2.2" fill="currentColor"/>
+          <circle cx="12" cy="12" r="2.2" fill="currentColor"/>
+          <circle cx="19" cy="7" r="2.2" fill="currentColor"/>
         </svg>
       </span>
-      <span class="brand-text">config<span class="brand-accent">forge</span></span>
+      <span class="brand-text">Config <span class="brand-accent">Forge</span></span>
     </div>
     <div class="top-meta">
-      <span class="pill" data-label="runs">in your browser</span>
+      <span class="pill" data-label="runs">Client-side only</span>
       <span class="pill pill-target" data-label="target" id="platformPill">sing-box · windows</span>
-      <a href="linux.html" class="pill-link">linux version →</a>
+      <a href="linux.html" class="pill-link">Switch to Linux →</a>
     </div>
   </div>
 </header>
@@ -42,38 +42,38 @@
 <main class="shell">
 
   <section class="intro">
-    <p class="eyebrow">VLESS→SBX / WIN</p>
-    <h1>A wiring diagram for your vless:// link, not a black box.</h1>
-    <p class="lede" id="ledeText">Paste a <code>vless://</code> link to generate a sing-box config. Runs entirely in this tab.</p>
+    <p class="eyebrow">VLESS → SING-BOX · WINDOWS</p>
+    <h1>Transparent vless:// to sing-box configuration</h1>
+    <p class="lede" id="ledeText">Paste a <code>vless://</code> link to generate a sing-box config for Windows. Runs entirely in this tab.</p>
   </section>
 
   <!-- STEPPER -->
   <nav class="stepper" id="stepper" aria-label="Setup steps">
     <button type="button" class="step-item" data-step-btn="1" data-state="current">
       <span class="step-num">1</span>
-      <span class="step-text"><span class="step-title">Link</span><span class="step-desc">paste &amp; parse</span></span>
+      <span class="step-text"><span class="step-title">Link</span><span class="step-desc">Paste &amp; parse</span></span>
     </button>
     <button type="button" class="step-item" data-step-btn="2" data-state="upcoming">
       <span class="step-num">2</span>
-      <span class="step-text"><span class="step-title">DNS</span><span class="step-desc">resolvers &amp; strategy</span></span>
+      <span class="step-text"><span class="step-title">DNS</span><span class="step-desc">Resolvers &amp; strategy</span></span>
     </button>
     <button type="button" class="step-item" data-step-btn="3" data-state="upcoming">
       <span class="step-num">3</span>
-      <span class="step-text"><span class="step-title">Security</span><span class="step-desc">leaks, TUN, ICMP</span></span>
+      <span class="step-text"><span class="step-title">Security</span><span class="step-desc">Leaks &amp; TUN</span></span>
     </button>
     <button type="button" class="step-item" data-step-btn="4" data-state="upcoming">
       <span class="step-num">4</span>
-      <span class="step-text"><span class="step-title">Extras</span><span class="step-desc">bypass, caching</span></span>
+      <span class="step-text"><span class="step-title">Extras</span><span class="step-desc">Bypass &amp; caching</span></span>
     </button>
     <button type="button" class="step-item" data-step-btn="5" data-state="upcoming">
       <span class="step-num">5</span>
-      <span class="step-text"><span class="step-title">Review</span><span class="step-desc">download config</span></span>
+      <span class="step-text"><span class="step-title">Review</span><span class="step-desc">Download config</span></span>
     </button>
   </nav>
 
   <div class="utility-row">
     <span id="settingsStatus" class="parse-status" role="status" aria-live="polite"></span>
-    <button id="resetOptionsBtn" class="btn btn-ghost btn-sm" type="button">reset to defaults</button>
+    <button id="resetOptionsBtn" class="btn btn-ghost btn-sm" type="button">Reset to defaults</button>
   </div>
 
   <section class="panel tick-frame">
@@ -81,22 +81,22 @@
     <!-- STEP 1 — LINK -->
     <div class="step-panel" data-step="1" data-active="1">
       <div class="step-panel-head">
-        <h2>01 · paste your link</h2>
-        <p>One <code>vless://</code> link per line — multiple build a selector.</p>
+        <h2>1. Paste your link</h2>
+        <p>Enter one <code>vless://</code> link per line — multiple links build an auto-selecting group.</p>
       </div>
 
       <textarea id="vlessInput" class="link-input" rows="5" spellcheck="false"
         placeholder="vless://uuid@server:443?security=reality&type=tcp&flow=xtls-rprx-vision&pbk=...&sid=...&sni=...#My-Server"></textarea>
 
       <div class="input-row">
-        <button id="parseBtn" class="btn btn-primary">parse links</button>
-        <button id="sampleBtn" class="btn btn-ghost">load sample</button>
+        <button id="parseBtn" class="btn btn-primary">Parse links</button>
+        <button id="sampleBtn" class="btn btn-ghost">Load sample</button>
         <span id="parseStatus" class="parse-status" role="status" aria-live="polite"></span>
       </div>
 
       <div id="linkResults" class="link-results" aria-live="polite"></div>
 
-      <fieldset class="opt-group opt-group-wide platform-banner" style="margin-top: 20px;">
+      <fieldset class="opt-group opt-group-wide platform-banner" style="margin-top: 24px;">
         <legend>Target platform</legend>
         <div class="platform-badge">
           <span class="platform-badge-dot"></span>
@@ -104,21 +104,22 @@
             <strong>This build targets Windows.</strong>
             <span class="field-label field-label-hint" id="platformHint">TUN mode needs Administrator — run sing-box as admin.</span>
           </div>
-          <a href="linux.html" class="btn btn-ghost btn-sm">switch to Linux version →</a>
+          <a href="linux.html" class="btn btn-ghost btn-sm">Switch to Linux →</a>
         </div>
         <select id="optPlatform" hidden><option value="windows" selected>Windows</option></select>
       </fieldset>
 
       <div class="step-nav">
-        <span class="step-nav-hint">step 1 of 5</span>
-        <button class="btn btn-primary btn-sm" type="button" data-goto="2">next: dns →</button>
+        <span class="step-nav-hint">Step 1 of 5</span>
+        <button class="btn btn-primary btn-sm" type="button" data-goto="2">Next: DNS →</button>
       </div>
     </div>
 
     <!-- STEP 2 — DNS -->
     <div class="step-panel" data-step="2">
       <div class="step-panel-head">
-        <h2>02 · dns resolution</h2>
+        <h2>2. DNS resolution</h2>
+        <p>Configure encrypted remote resolution and local direct resolvers.</p>
       </div>
 
       <div class="options-grid">
@@ -126,7 +127,7 @@
           <legend>Remote &amp; direct</legend>
 
           <label class="field">
-            <span class="field-label">Remote resolver <small>tunneled through the proxy</small></span>
+            <span class="field-label">Remote resolver <small>Tunneled through the proxy</small></span>
             <select id="optRemoteDns">
               <option value="https://cloudflare-dns.com/dns-query" selected>Cloudflare — cloudflare-dns.com</option>
               <option value="https://dns.google/dns-query">Google — dns.google</option>
@@ -138,7 +139,7 @@
           <input type="text" id="optRemoteDnsCustom" class="field-sub" placeholder="https://doh.example.com/dns-query" hidden>
 
           <label class="field">
-            <span class="field-label">Direct resolver <small>for LAN, bypass domains &amp; geosite-private</small></span>
+            <span class="field-label">Direct resolver <small>For LAN, bypass domains &amp; geosite-private</small></span>
             <select id="optDirectDns">
               <option value="119.29.29.29">119.29.29.29 — DNSPod (v2rayN default)</option>
               <option value="223.5.5.5">223.5.5.5 — AliDNS</option>
@@ -156,7 +157,7 @@
         <fieldset class="opt-group">
           <legend>Bootstrap resolver</legend>
           <label class="field">
-            <span class="field-label">Bootstrap resolver <small>resolves the DNS servers' own hostnames</small></span>
+            <span class="field-label">Bootstrap resolver <small>Resolves the DNS servers' own hostnames</small></span>
             <select id="optBootstrapDns">
               <option value="119.29.29.29">119.29.29.29 — DNSPod (v2rayN default)</option>
               <option value="223.5.5.5">223.5.5.5 — AliDNS</option>
@@ -169,10 +170,10 @@
       </div>
 
       <div class="step-nav">
-        <span class="step-nav-hint">step 2 of 5</span>
+        <span class="step-nav-hint">Step 2 of 5</span>
         <div class="input-row" style="margin-top:0;">
-          <button class="btn btn-ghost btn-sm" type="button" data-goto="1">← back</button>
-          <button class="btn btn-primary btn-sm" type="button" data-goto="3">next: security →</button>
+          <button class="btn btn-ghost btn-sm" type="button" data-goto="1">← Back</button>
+          <button class="btn btn-primary btn-sm" type="button" data-goto="3">Next: Security →</button>
         </div>
       </div>
     </div>
@@ -180,7 +181,8 @@
     <!-- STEP 3 — SECURITY -->
     <div class="step-panel" data-step="3">
       <div class="step-panel-head">
-        <h2>03 · security posture</h2>
+        <h2>3. Security posture</h2>
+        <p>Configure leak prevention and virtual TUN interface settings.</p>
       </div>
 
       <div class="options-grid">
@@ -189,17 +191,17 @@
           <label class="toggle">
             <input type="checkbox" id="optBlockQuic" checked>
             <span class="toggle-track"><span class="toggle-thumb"></span></span>
-            <span class="toggle-text">Block UDP/443 (QUIC)<small>prevents HTTP/3 bypass</small></span>
+            <span class="toggle-text">Block UDP/443 (QUIC)<small>Prevents HTTP/3 bypass</small></span>
           </label>
           <label class="toggle">
             <input type="checkbox" id="optBlockIpv6" checked>
             <span class="toggle-track"><span class="toggle-thumb"></span></span>
-            <span class="toggle-text">Reject IPv6<small>also disable IPv6 at the OS level for full leak-proofing</small></span>
+            <span class="toggle-text">Reject IPv6<small>Also disable IPv6 at the OS level for full leak-proofing</small></span>
           </label>
           <label class="toggle">
             <input type="checkbox" id="optBlockAaaaQuery">
             <span class="toggle-track"><span class="toggle-thumb"></span></span>
-            <span class="toggle-text">Block AAAA DNS answers<small>forces IPv4 at the DNS level</small></span>
+            <span class="toggle-text">Block AAAA DNS answers<small>Forces IPv4 at the DNS level</small></span>
           </label>
         </fieldset>
 
@@ -220,7 +222,7 @@
           <label class="toggle">
             <input type="checkbox" id="optStrictRoute" checked>
             <span class="toggle-track"><span class="toggle-thumb"></span></span>
-            <span class="toggle-text">Strict route<small>routes all system traffic into the TUN</small></span>
+            <span class="toggle-text">Strict route<small>Routes all system traffic into the TUN</small></span>
           </label>
           <span class="field-label field-label-hint">
             Own traffic is auto-excluded from the tunnel by process name.
@@ -229,10 +231,10 @@
       </div>
 
       <div class="step-nav">
-        <span class="step-nav-hint">step 3 of 5</span>
+        <span class="step-nav-hint">Step 3 of 5</span>
         <div class="input-row" style="margin-top:0;">
-          <button class="btn btn-ghost btn-sm" type="button" data-goto="2">← back</button>
-          <button class="btn btn-primary btn-sm" type="button" data-goto="4">next: extras →</button>
+          <button class="btn btn-ghost btn-sm" type="button" data-goto="2">← Back</button>
+          <button class="btn btn-primary btn-sm" type="button" data-goto="4">Next: Extras →</button>
         </div>
       </div>
     </div>
@@ -240,7 +242,8 @@
     <!-- STEP 4 — EXTRAS -->
     <div class="step-panel" data-step="4">
       <div class="step-panel-head">
-        <h2>04 · optional extras</h2>
+        <h2>4. Optional extras</h2>
+        <p>Add local proxy ports, rule-sets, or direct bypass lists.</p>
       </div>
 
       <div class="options-grid">
@@ -249,7 +252,7 @@
           <label class="toggle">
             <input type="checkbox" id="optSocksEnable">
             <span class="toggle-track"><span class="toggle-thumb"></span></span>
-            <span class="toggle-text">SOCKS/HTTP inbound<small>off = TUN-only</small></span>
+            <span class="toggle-text">SOCKS/HTTP inbound<small>Off = TUN-only</small></span>
           </label>
           <label class="field field-inline" id="socksPortRow">
             <span class="field-label">SOCKS port</span>
@@ -258,15 +261,15 @@
           <label class="toggle">
             <input type="checkbox" id="optClashApi">
             <span class="toggle-track"><span class="toggle-thumb"></span></span>
-            <span class="toggle-text">Clash API<small>for GUI clients, bound to localhost</small></span>
+            <span class="toggle-text">Clash API<small>For GUI clients, bound to localhost</small></span>
           </label>
           <label class="field field-inline" id="clashPortRow">
             <span class="field-label">Port</span>
             <input type="number" id="optClashPort" value="10814" min="1" max="65535">
           </label>
           <label class="field" id="clashSecretRow">
-            <span class="field-label">API secret <small>recommended if exposing beyond localhost</small></span>
-            <input type="text" id="optClashSecret" placeholder="leave blank for none">
+            <span class="field-label">API secret <small>Recommended if exposing beyond localhost</small></span>
+            <input type="text" id="optClashSecret" placeholder="Leave blank for none">
           </label>
         </fieldset>
 
@@ -275,7 +278,7 @@
           <label class="toggle">
             <input type="checkbox" id="optUseGeositePrivate">
             <span class="toggle-track"><span class="toggle-thumb"></span></span>
-            <span class="toggle-text">geosite-private rule-set<small>optional — <code>ip_is_private</code> already covers private IPs</small></span>
+            <span class="toggle-text">geosite-private rule-set<small>Optional — <code>ip_is_private</code> already covers private IPs</small></span>
           </label>
           <label class="field" id="ruleSetModeRow">
             <span class="field-label">geosite-private rule-set source</span>
@@ -289,7 +292,7 @@
           <label class="toggle">
             <input type="checkbox" id="optCacheFile">
             <span class="toggle-track"><span class="toggle-thumb"></span></span>
-            <span class="toggle-text">DNS cache file<small>persists DNS cache across restarts</small></span>
+            <span class="toggle-text">DNS cache file<small>Persists DNS cache across restarts</small></span>
           </label>
         </fieldset>
 
@@ -314,10 +317,10 @@
       </div>
 
       <div class="step-nav">
-        <span class="step-nav-hint">step 4 of 5</span>
+        <span class="step-nav-hint">Step 4 of 5</span>
         <div class="input-row" style="margin-top:0;">
-          <button class="btn btn-ghost btn-sm" type="button" data-goto="3">← back</button>
-          <button class="btn btn-primary btn-sm" type="button" data-goto="5">next: review →</button>
+          <button class="btn btn-ghost btn-sm" type="button" data-goto="3">← Back</button>
+          <button class="btn btn-primary btn-sm" type="button" data-goto="5">Next: Review →</button>
         </div>
       </div>
     </div>
@@ -325,7 +328,7 @@
     <!-- STEP 5 — REVIEW -->
     <div class="step-panel" data-step="5">
       <div class="step-panel-head">
-        <h2>05 · review &amp; download</h2>
+        <h2>5. Review &amp; download</h2>
         <p>Verify with <code>sing-box check -c config.json</code> before relying on it.</p>
       </div>
 
@@ -333,22 +336,22 @@
         <div class="path-track">
           <div class="path-node" data-node="link" data-state="idle">
             <span class="node-box"></span>
-            <span class="node-label">link</span>
+            <span class="node-label">Link</span>
           </div>
           <div class="path-wire" data-wire="1"><span class="wire-pulse"></span></div>
           <div class="path-node" data-node="tls" data-state="idle">
             <span class="node-box"></span>
-            <span class="node-label">tls / reality</span>
+            <span class="node-label">TLS / Reality</span>
           </div>
           <div class="path-wire" data-wire="2"><span class="wire-pulse"></span></div>
           <div class="path-node" data-node="dns" data-state="idle">
             <span class="node-box"></span>
-            <span class="node-label">doh dns</span>
+            <span class="node-label">DoH DNS</span>
           </div>
           <div class="path-wire" data-wire="3"><span class="wire-pulse"></span></div>
           <div class="path-node" data-node="route" data-state="idle">
             <span class="node-box"></span>
-            <span class="node-label">route</span>
+            <span class="node-label">Route</span>
           </div>
           <div class="path-wire" data-wire="4"><span class="wire-pulse"></span></div>
           <div class="path-node" data-node="out" data-state="idle">
@@ -361,23 +364,22 @@
       <div class="panel-head">
         <h2>config.json</h2>
         <div class="output-actions">
-          <button id="copyBtn" class="btn btn-ghost btn-sm" disabled>copy</button>
-          <button id="downloadBtn" class="btn btn-primary btn-sm" disabled>download config.json</button>
+          <button id="copyBtn" class="btn btn-ghost btn-sm" disabled>Copy</button>
+          <button id="downloadBtn" class="btn btn-primary btn-sm" disabled>Download config.json</button>
         </div>
       </div>
 
       <div id="warnings" class="warnings" role="status" aria-live="polite" hidden></div>
 
-      <pre id="output" class="output-code"><code id="outputCode">// finish step 1 to generate a config here</code></pre>
+      <pre id="output" class="output-code"><code id="outputCode">// Finish step 1 to generate a config here</code></pre>
 
       <div class="step-nav">
-        <span class="step-nav-hint">step 5 of 5</span>
-        <button class="btn btn-ghost btn-sm" type="button" data-goto="4">← back</button>
+        <span class="step-nav-hint">Step 5 of 5</span>
+        <button class="btn btn-ghost btn-sm" type="button" data-goto="4">← Back</button>
       </div>
     </div>
 
   </section>
-
 
   <footer class="site-footer">
     <p>Runs entirely client-side — nothing is transmitted. Interface <code>singbox_tun</code> · MTU <code>9000</code> · log level <code>warn</code>.</p>
