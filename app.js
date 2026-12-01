@@ -1133,6 +1133,44 @@ function parseBypassApps(text, platform) {
 function buildConfig(entries, opts) {
   const okEntries = entries.filter(e => e.ok);
 
+  const muxSupported = ["vless", "vmess", "trojan", "shadowsocks"];
+
+  function applyOutboundEnhancements(ob) {
+    // TLS ClientHello Fragment & Record Fragment (on outbounds with TLS enabled)
+    if (ob.tls && ob.tls.enabled) {
+      if (opts.tlsFragment) {
+        ob.tls.fragment = true;
+        if (opts.tlsFragmentFallback && opts.tlsFragmentFallback.trim()) {
+          ob.tls.fragment_fallback_delay = opts.tlsFragmentFallback.trim();
+        }
+      }
+      if (opts.tlsRecordFragment) {
+        ob.tls.record_fragment = true;
+      }
+    }
+
+    // Multiplex + TCP Brutal (VLESS without XTLS vision flow, VMess, Trojan, Shadowsocks)
+    const hasXtlsFlow = ob.type === "vless" && ob.flow && ob.flow.includes("vision");
+    if (opts.muxEnable && muxSupported.includes(ob.type) && !hasXtlsFlow) {
+      const mux = {
+        enabled: true,
+        protocol: opts.muxProtocol || "h2mux",
+        padding: !!opts.muxPadding
+      };
+      if (opts.brutalEnable) {
+        mux.brutal = {
+          enabled: true,
+          up_mbps: Math.max(1, parseInt(opts.brutalUpMbps, 10) || 100),
+          down_mbps: Math.max(1, parseInt(opts.brutalDownMbps, 10) || 100)
+        };
+      } else {
+        mux.max_connections = Math.max(1, parseInt(opts.muxMaxConnections, 10) || 4);
+      }
+      ob.multiplex = mux;
+    }
+    return ob;
+  }
+
   // Separate standard outbounds from endpoints (e.g. WireGuard in sing-box 1.11+)
   const outbounds = [];
   const endpoints = [];
@@ -1148,6 +1186,7 @@ function buildConfig(entries, opts) {
       if (opts.forceFingerprint && ob.tls && ob.tls.enabled && !ob.tls.utls) {
         ob.tls.utls = { enabled: true, fingerprint: opts.forceFingerprint };
       }
+      applyOutboundEnhancements(ob);
       outbounds.push(ob);
       allNodes.push({ kind: "outbound", ref: ob });
     }
@@ -1164,7 +1203,7 @@ function buildConfig(entries, opts) {
   const hasBypassApps = bypassApps.processNames.length > 0;
 
   // Dedupe tags across both outbounds and endpoints
-  const seen = new Map([["proxy", 1], ["proxy-auto", 1], ["direct", 1]]);
+  const seen = new Map([["proxy", 1], ["proxy-auto", 1], ["auto", 1], ["direct", 1]]);
   allNodes.forEach(node => {
     const base = node.ref.tag;
     let n = seen.get(base) || 0;
@@ -1174,7 +1213,7 @@ function buildConfig(entries, opts) {
 
   const proxyTag = "proxy";
   const totalNodes = allNodes.length;
-  const useSelector = totalNodes > 1;
+  const useGroup = totalNodes > 1;
 
   // ---------- DNS ----------
   const bootstrapAddr = opts.bootstrapDns === "custom" ? opts.bootstrapDnsCustom
@@ -1219,7 +1258,20 @@ function buildConfig(entries, opts) {
     tag: "hosts_dns"
   }];
 
+  if (opts.fakeIpEnable) {
+    const fakeIpServer = {
+      type: "fakeip",
+      tag: "fakeip_dns",
+      inet4_range: (opts.fakeIpInet4 || "198.18.0.0/15").trim()
+    };
+    if (!opts.blockIpv6 && opts.fakeIpInet6 && opts.fakeIpInet6.trim()) {
+      fakeIpServer.inet6_range = opts.fakeIpInet6.trim();
+    }
+    dnsServers.push(fakeIpServer);
+  }
+
   const strategy = opts.dnsStrategy || undefined;
+  const remoteQueryServer = opts.fakeIpEnable ? "fakeip_dns" : "remote_dns";
 
   const isLiteralIp = (h) => /^\d{1,3}(\.\d{1,3}){3}$/.test(h) || h.includes(":");
   const protectDomains = [...new Set(okEntries.map(e => e.host).filter(h => h && !isLiteralIp(h)))];
@@ -1231,7 +1283,7 @@ function buildConfig(entries, opts) {
     dnsRules.push({ server: "direct_dns", strategy, domain: protectDomains });
   }
   dnsRules.push(
-    { server: "remote_dns", strategy, clash_mode: "Global" },
+    { server: remoteQueryServer, strategy, clash_mode: "Global" },
     { server: "direct_dns", strategy, clash_mode: "Direct" }
   );
 
@@ -1251,12 +1303,18 @@ function buildConfig(entries, opts) {
   if (opts.useGeositePrivate) {
     dnsRules.push({ server: "direct_dns", strategy, rule_set: ["geosite-private"] });
   }
+  if (opts.fakeIpEnable) {
+    dnsRules.push({ query_type: ["A", "AAAA"], server: "fakeip_dns" });
+  }
 
   const dns = {
     servers: dnsServers,
     rules: dnsRules,
     final: "remote_dns"
   };
+  if (opts.fakeIpEnable) {
+    dns.independent_cache = true;
+  }
 
   // ---------- inbounds ----------
   const inbounds = [];
@@ -1277,6 +1335,12 @@ function buildConfig(entries, opts) {
     auto_route: true,
     strict_route: opts.strictRoute
   };
+  if (opts.platform === "linux" && opts.autoRedirect) {
+    tunInbound.auto_redirect = true;
+  }
+  if (opts.endpointIndependentNat) {
+    tunInbound.endpoint_independent_nat = true;
+  }
   if (opts.tunStack && opts.tunStack !== "default") {
     tunInbound.stack = opts.tunStack;
   }
@@ -1284,24 +1348,52 @@ function buildConfig(entries, opts) {
 
   // ---------- outbounds & endpoints ----------
   const finalOutbounds = [...outbounds];
-  if (useSelector) {
-    const autoTag = `${proxyTag}-auto`;
+  if (useGroup) {
     const nodeTags = allNodes.map(n => n.ref.tag);
-    finalOutbounds.unshift(
-      {
+    const groupMode = opts.groupMode || "urltest-selector";
+    const urltestUrl = (opts.urltestUrl || "https://www.gstatic.com/generate_204").trim();
+    const urltestInterval = (opts.urltestInterval || "3m").trim();
+    const urltestTolerance = Math.max(0, parseInt(opts.urltestTolerance, 10) || 50);
+
+    if (groupMode === "urltest") {
+      finalOutbounds.unshift({
+        type: "urltest",
+        tag: proxyTag,
+        outbounds: nodeTags,
+        url: urltestUrl,
+        interval: urltestInterval,
+        tolerance: urltestTolerance,
+        interrupt_exist_connections: false
+      });
+    } else if (groupMode === "selector") {
+      finalOutbounds.unshift({
         type: "selector",
         tag: proxyTag,
-        outbounds: [autoTag, ...nodeTags],
-        default: autoTag,
-        interrupt_exist_connections: false
-      },
-      {
-        type: "urltest",
-        tag: autoTag,
         outbounds: nodeTags,
+        default: nodeTags[0],
         interrupt_exist_connections: false
-      }
-    );
+      });
+    } else {
+      const autoTag = `${proxyTag}-auto`;
+      finalOutbounds.unshift(
+        {
+          type: "selector",
+          tag: proxyTag,
+          outbounds: [autoTag, ...nodeTags],
+          default: autoTag,
+          interrupt_exist_connections: false
+        },
+        {
+          type: "urltest",
+          tag: autoTag,
+          outbounds: nodeTags,
+          url: urltestUrl,
+          interval: urltestInterval,
+          tolerance: urltestTolerance,
+          interrupt_exist_connections: false
+        }
+      );
+    }
   } else if (totalNodes === 1) {
     // Rename the single node (whether outbound or WireGuard endpoint) to "proxy"
     allNodes[0].ref.tag = proxyTag;
@@ -1309,6 +1401,7 @@ function buildConfig(entries, opts) {
   finalOutbounds.push({ type: "direct", tag: "direct" });
 
   // ---------- route ----------
+  const ruleSetHttpClientDetour = opts.ruleSetHttpClient === "proxy" ? proxyTag : "direct";
   const ruleSet = opts.ruleSetMode === "remote"
     ? {
         tag: "geosite-private",
@@ -1346,14 +1439,16 @@ function buildConfig(entries, opts) {
     routeRules.push({ network: ["icmp"], action: "reject", method });
   }
 
-  routeRules.push(
-    { action: "sniff" },
-    {
-      type: "logical", mode: "or",
-      rules: [{ port: [53] }, { protocol: ["dns"] }],
-      action: "hijack-dns"
-    }
-  );
+  if (opts.sniffEnable !== false) {
+    const sniffRule = { action: "sniff" };
+    if (opts.sniffOverride) sniffRule.override_destination = true;
+    routeRules.push(sniffRule);
+  }
+  routeRules.push({
+    type: "logical", mode: "or",
+    rules: [{ port: [53] }, { protocol: ["dns"] }],
+    action: "hijack-dns"
+  });
   if (FIXED_TLS_FRAGMENT) {
     routeRules.push({ protocol: ["tls"], action: "route-options", tls_record_fragment: true });
   }
@@ -1392,7 +1487,12 @@ function buildConfig(entries, opts) {
   // ---------- experimental ----------
   const experimental = {};
   if (opts.cacheFile) {
-    experimental.cache_file = { enabled: true, path: "cache.db", store_fakeip: false };
+    experimental.cache_file = {
+      enabled: true,
+      path: "cache.db",
+      store_dns: opts.storeDns !== false,
+      store_fakeip: opts.fakeIpEnable ? (opts.storeFakeip !== false) : false
+    };
   }
   if (opts.clashApi) {
     experimental.clash_api = { external_controller: `127.0.0.1:${opts.clashPort}` };
@@ -1400,15 +1500,22 @@ function buildConfig(entries, opts) {
   }
 
   const config = {
-    log: { level: opts.logLevel, timestamp: true },
-    dns,
-    inbounds,
-    outbounds: finalOutbounds,
-    endpoints,
-    route
+    log: { level: opts.logLevel, timestamp: true }
   };
+  if (opts.ntpEnable) {
+    config.ntp = {
+      enabled: true,
+      server: (opts.ntpServer || "time.apple.com").trim(),
+      interval: (opts.ntpInterval || "30m").trim()
+    };
+  }
+  config.dns = dns;
+  config.inbounds = inbounds;
+  config.outbounds = finalOutbounds;
+  config.endpoints = endpoints;
+  config.route = route;
   if (opts.useGeositePrivate && opts.ruleSetMode === "remote") {
-    config.http_clients = [{ tag: SRS_HTTP_CLIENT_TAG, detour: "direct" }];
+    config.http_clients = [{ tag: SRS_HTTP_CLIENT_TAG, detour: ruleSetHttpClientDetour }];
   }
   config.experimental = experimental;
 
@@ -1465,27 +1572,54 @@ const els = {
 
 const optionEls = {
   platform: document.getElementById("optPlatform"),
+  groupMode: document.getElementById("optGroupMode"),
+  urltestUrl: document.getElementById("optUrltestUrl"),
+  urltestInterval: document.getElementById("optUrltestInterval"),
+  urltestTolerance: document.getElementById("optUrltestTolerance"),
   bootstrapDns: document.getElementById("optBootstrapDns"),
   bootstrapDnsCustom: document.getElementById("optBootstrapDnsCustom"),
   directDns: document.getElementById("optDirectDns"),
   directDnsCustom: document.getElementById("optDirectDnsCustom"),
   remoteDns: document.getElementById("optRemoteDns"),
   remoteDnsCustom: document.getElementById("optRemoteDnsCustom"),
+  fakeIpEnable: document.getElementById("optFakeIpEnable"),
+  fakeIpInet4: document.getElementById("optFakeIpInet4"),
+  fakeIpInet6: document.getElementById("optFakeIpInet6"),
+  ntpEnable: document.getElementById("optNtpEnable"),
+  ntpServer: document.getElementById("optNtpServer"),
+  ntpInterval: document.getElementById("optNtpInterval"),
   blockQuic: document.getElementById("optBlockQuic"),
   blockIpv6: document.getElementById("optBlockIpv6"),
   blockAaaaQuery: document.getElementById("optBlockAaaaQuery"),
+  sniffEnable: document.getElementById("optSniffEnable"),
+  sniffOverride: document.getElementById("optSniffOverride"),
   tunAddr: document.getElementById("optTunAddr"),
   tunStack: document.getElementById("optTunStack"),
   strictRoute: document.getElementById("optStrictRoute"),
+  autoRedirect: document.getElementById("optAutoRedirect"),
+  endpointIndependentNat: document.getElementById("optEndpointIndependentNat"),
+  tlsFragment: document.getElementById("optTlsFragment"),
+  tlsFragmentFallback: document.getElementById("optTlsFragmentFallback"),
+  tlsRecordFragment: document.getElementById("optTlsRecordFragment"),
+  muxEnable: document.getElementById("optMuxEnable"),
+  muxProtocol: document.getElementById("optMuxProtocol"),
+  muxMaxConnections: document.getElementById("optMuxMaxConnections"),
+  muxPadding: document.getElementById("optMuxPadding"),
+  brutalEnable: document.getElementById("optBrutalEnable"),
+  brutalUpMbps: document.getElementById("optBrutalUpMbps"),
+  brutalDownMbps: document.getElementById("optBrutalDownMbps"),
   socksEnable: document.getElementById("optSocksEnable"),
   socksPort: document.getElementById("optSocksPort"),
   clashApi: document.getElementById("optClashApi"),
   clashPort: document.getElementById("optClashPort"),
   clashSecret: document.getElementById("optClashSecret"),
   ruleSetMode: document.getElementById("optRuleSetMode"),
+  ruleSetHttpClient: document.getElementById("optRuleSetHttpClient"),
   useGeositePrivate: document.getElementById("optUseGeositePrivate"),
   ruleSetPath: document.getElementById("optRuleSetPath"),
   cacheFile: document.getElementById("optCacheFile"),
+  storeDns: document.getElementById("optStoreDns"),
+  storeFakeip: document.getElementById("optStoreFakeip"),
   bypassDomains: document.getElementById("optBypassDomains"),
   bypassApps: document.getElementById("optBypassApps"),
 };
@@ -1522,7 +1656,7 @@ function switchPlatformProfile(newPlatform) {
   currentPlatformTracker = newPlatform;
 }
 
-const SETTINGS_STORAGE_KEY = "configforge:options:v1";
+const SETTINGS_STORAGE_KEY = "configforge:options:v2";
 
 const defaultOptionValues = {};
 Object.entries(optionEls).forEach(([key, el]) => {
@@ -1597,13 +1731,64 @@ function flashSettingsStatus(text) {
   settingsStatusTimer = setTimeout(() => { el.textContent = ""; }, 1800);
 }
 
+function setHidden(id, isHidden) {
+  const el = document.getElementById(id);
+  if (el) el.hidden = !!isHidden;
+}
+
 function applyConditionalVisibility() {
   optionEls.remoteDnsCustom.hidden = optionEls.remoteDns.value !== "custom";
   optionEls.bootstrapDnsCustom.hidden = optionEls.bootstrapDns.value !== "custom";
   optionEls.directDnsCustom.hidden = optionEls.directDns.value !== "custom";
+
+  // Multi-node urltest fields
+  if (optionEls.groupMode) {
+    setHidden("urltestFieldsBox", optionEls.groupMode.value === "selector");
+  }
+
+  // FakeIP fields
+  if (optionEls.fakeIpEnable) {
+    setHidden("fakeIpFieldsRow", !optionEls.fakeIpEnable.checked);
+  }
+
+  // NTP fields
+  if (optionEls.ntpEnable) {
+    setHidden("ntpFieldsRow", !optionEls.ntpEnable.checked);
+  }
+
+  // Sniff override opacity
+  const sniffOverrideRow = document.getElementById("sniffOverrideRow");
+  if (sniffOverrideRow && optionEls.sniffEnable) {
+    sniffOverrideRow.style.opacity = optionEls.sniffEnable.checked ? "1" : "0.4";
+  }
+
+  // TLS fragment fallback
+  if (optionEls.tlsFragment) {
+    setHidden("tlsFragmentFallbackRow", !optionEls.tlsFragment.checked);
+  }
+
+  // Multiplex & Brutal
+  if (optionEls.muxEnable) {
+    setHidden("muxFieldsRow", !optionEls.muxEnable.checked);
+  }
+  if (optionEls.brutalEnable) {
+    setHidden("brutalFieldsRow", !optionEls.brutalEnable.checked);
+    if (optionEls.muxMaxConnections) {
+      optionEls.muxMaxConnections.disabled = !!optionEls.brutalEnable.checked;
+    }
+  }
+
+  // Rule sets & Cache file
   const geositeOn = optionEls.useGeositePrivate.checked;
-  document.getElementById("ruleSetModeRow").hidden = !geositeOn;
-  optionEls.ruleSetPath.hidden = !geositeOn || optionEls.ruleSetMode.value !== "local";
+  const isRemoteRuleSet = optionEls.ruleSetMode.value === "remote";
+  setHidden("ruleSetModeRow", !geositeOn);
+  setHidden("ruleSetHttpClientRow", !geositeOn || !isRemoteRuleSet);
+  optionEls.ruleSetPath.hidden = !geositeOn || isRemoteRuleSet;
+
+  if (optionEls.cacheFile) {
+    setHidden("cacheSubOptionsRow", !optionEls.cacheFile.checked);
+  }
+
   document.getElementById("socksPortRow").style.opacity = optionEls.socksEnable.checked ? "1" : "0.4";
   const clashOn = optionEls.clashApi.checked;
   document.getElementById("clashPortRow").style.opacity = clashOn ? "1" : "0.4";
@@ -1647,22 +1832,46 @@ function applyPlatformDefaults() {
 function readOptions() {
   return {
     platform: optionEls.platform.value,
+    groupMode: optionEls.groupMode ? optionEls.groupMode.value : "urltest-selector",
+    urltestUrl: optionEls.urltestUrl ? optionEls.urltestUrl.value.trim() : "https://www.gstatic.com/generate_204",
+    urltestInterval: optionEls.urltestInterval ? optionEls.urltestInterval.value.trim() : "3m",
+    urltestTolerance: optionEls.urltestTolerance ? parseInt(optionEls.urltestTolerance.value, 10) : 50,
     remoteDns: optionEls.remoteDns.value,
     remoteDnsCustom: optionEls.remoteDnsCustom.value.trim(),
     bootstrapDns: optionEls.bootstrapDns.value,
     bootstrapDnsCustom: optionEls.bootstrapDnsCustom.value.trim(),
     directDns: optionEls.directDns.value,
     directDnsCustom: optionEls.directDnsCustom.value.trim(),
+    fakeIpEnable: optionEls.fakeIpEnable ? optionEls.fakeIpEnable.checked : false,
+    fakeIpInet4: optionEls.fakeIpInet4 ? optionEls.fakeIpInet4.value.trim() : "198.18.0.0/15",
+    fakeIpInet6: optionEls.fakeIpInet6 ? optionEls.fakeIpInet6.value.trim() : "fc00::/18",
+    ntpEnable: optionEls.ntpEnable ? optionEls.ntpEnable.checked : false,
+    ntpServer: optionEls.ntpServer ? optionEls.ntpServer.value.trim() : "time.apple.com",
+    ntpInterval: optionEls.ntpInterval ? optionEls.ntpInterval.value.trim() : "30m",
     dnsStrategy: FIXED_DNS_STRATEGY,
     forceFingerprint: FIXED_FORCE_FINGERPRINT,
     blockQuic: optionEls.blockQuic.checked,
     blockIpv6: optionEls.blockIpv6.checked,
     blockAaaaQuery: optionEls.blockAaaaQuery.checked,
+    sniffEnable: optionEls.sniffEnable ? optionEls.sniffEnable.checked : true,
+    sniffOverride: optionEls.sniffOverride ? optionEls.sniffOverride.checked : false,
     tunName: FIXED_TUN_NAME,
     tunAddr: optionEls.tunAddr.value.trim() || "172.18.0.1/30",
     tunMtu: FIXED_TUN_MTU,
     tunStack: optionEls.tunStack.value,
     strictRoute: optionEls.strictRoute.checked,
+    autoRedirect: optionEls.autoRedirect ? optionEls.autoRedirect.checked : false,
+    endpointIndependentNat: optionEls.endpointIndependentNat ? optionEls.endpointIndependentNat.checked : false,
+    tlsFragment: optionEls.tlsFragment ? optionEls.tlsFragment.checked : false,
+    tlsFragmentFallback: optionEls.tlsFragmentFallback ? optionEls.tlsFragmentFallback.value.trim() : "500ms",
+    tlsRecordFragment: optionEls.tlsRecordFragment ? optionEls.tlsRecordFragment.checked : false,
+    muxEnable: optionEls.muxEnable ? optionEls.muxEnable.checked : false,
+    muxProtocol: optionEls.muxProtocol ? optionEls.muxProtocol.value : "h2mux",
+    muxMaxConnections: optionEls.muxMaxConnections ? parseInt(optionEls.muxMaxConnections.value, 10) : 4,
+    muxPadding: optionEls.muxPadding ? optionEls.muxPadding.checked : false,
+    brutalEnable: optionEls.brutalEnable ? optionEls.brutalEnable.checked : false,
+    brutalUpMbps: optionEls.brutalUpMbps ? parseInt(optionEls.brutalUpMbps.value, 10) : 100,
+    brutalDownMbps: optionEls.brutalDownMbps ? parseInt(optionEls.brutalDownMbps.value, 10) : 100,
     icmpRouting: FIXED_ICMP_ROUTING,
     socksEnable: optionEls.socksEnable.checked,
     socksPort: parseInt(optionEls.socksPort.value, 10) || 10808,
@@ -1670,10 +1879,13 @@ function readOptions() {
     clashPort: parseInt(optionEls.clashPort.value, 10) || 10814,
     clashSecret: optionEls.clashSecret.value.trim(),
     ruleSetMode: optionEls.ruleSetMode.value,
+    ruleSetHttpClient: optionEls.ruleSetHttpClient ? optionEls.ruleSetHttpClient.value : "direct",
     useGeositePrivate: optionEls.useGeositePrivate.checked,
     ruleSetPath: optionEls.ruleSetPath.value.trim() || defaultRuleSetPath(optionEls.platform.value),
     logLevel: FIXED_LOG_LEVEL,
     cacheFile: optionEls.cacheFile.checked,
+    storeDns: optionEls.storeDns ? optionEls.storeDns.checked : true,
+    storeFakeip: optionEls.storeFakeip ? optionEls.storeFakeip.checked : true,
   };
 }
 
@@ -1681,18 +1893,15 @@ optionEls.platform.addEventListener("change", () => {
   switchPlatformProfile(optionEls.platform.value);
   applyPlatformDefaults();
 });
-optionEls.remoteDns.addEventListener("change", applyConditionalVisibility);
-optionEls.bootstrapDns.addEventListener("change", applyConditionalVisibility);
-optionEls.directDns.addEventListener("change", applyConditionalVisibility);
-optionEls.ruleSetMode.addEventListener("change", applyConditionalVisibility);
-optionEls.useGeositePrivate.addEventListener("change", applyConditionalVisibility);
-optionEls.socksEnable.addEventListener("change", applyConditionalVisibility);
-optionEls.clashApi.addEventListener("change", applyConditionalVisibility);
 
 Object.values(optionEls).forEach(el => {
   if (!el) return;
   const evt = (el.tagName === "SELECT" || el.type === "checkbox") ? "change" : "input";
-  el.addEventListener(evt, () => { regenerate(); saveSettings(); });
+  el.addEventListener(evt, () => {
+    applyConditionalVisibility();
+    regenerate();
+    saveSettings();
+  });
 });
 
 document.getElementById("resetOptionsBtn").addEventListener("click", resetSettingsToDefaults);
@@ -1804,6 +2013,12 @@ function regenerate() {
   }
   if (!isValidCidr(opts.tunAddr)) {
     allWarnings.push(`TUN address "${opts.tunAddr}" doesn't look like a valid CIDR (e.g. 172.18.0.1/30).`);
+  }
+  if (opts.fakeIpEnable && !isValidCidr(opts.fakeIpInet4)) {
+    allWarnings.push(`FakeIP IPv4 range "${opts.fakeIpInet4}" doesn't look like a valid CIDR (e.g. 198.18.0.0/15).`);
+  }
+  if (opts.fakeIpEnable && !opts.cacheFile) {
+    allWarnings.push("FakeIP is enabled without cache.db — enable Cache File in Step 4 so FakeIP mappings survive restarts.");
   }
   if (opts.socksEnable && (opts.socksPort < 1 || opts.socksPort > 65535)) {
     allWarnings.push(`SOCKS port ${opts.socksPort} is out of range (1–65535).`);

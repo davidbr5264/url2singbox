@@ -4,11 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Config Forge — Universal Share Link to sing-box (Windows)</title>
-<meta name="description" content="Convert vless:// links into sing-box client configs for Windows, generated with the same DNS/routing architecture as v2rayN's actual source code. Runs entirely in your browser — nothing is uploaded.">
+<meta name="description" content="Convert proxy share links into sing-box 1.14 / 1.15+ client configs for Windows. Runs entirely in your browser — nothing is uploaded.">
 <meta name="theme-color" content="#131314">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Config Forge — vless:// to sing-box (Windows)">
-<meta property="og:description" content="Convert vless:// links into a sing-box client config for Windows. Runs entirely in your browser — nothing is uploaded.">
+<meta property="og:title" content="Config Forge — Universal Share Link to sing-box (Windows)">
+<meta property="og:description" content="Convert proxy share links into a sing-box 1.14 / 1.15+ client config for Windows. Runs entirely in your browser — nothing is uploaded.">
 <meta name="twitter:card" content="summary">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22><rect width=%2224%22 height=%2224%22 rx=%226%22 fill=%22%231A73E8%22/><path d=%22M5 17H12V12H19%22 stroke=%22%23FFFFFF%22 stroke-width=%222.2%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/><circle cx=%225%22 cy=%2217%22 r=%222.2%22 fill=%22%23FFFFFF%22/><circle cx=%2212%22 cy=%2212%22 r=%222.2%22 fill=%22%23FFFFFF%22/><circle cx=%2219%22 cy=%227%22 r=%222.2%22 fill=%22%23FFFFFF%22/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -52,7 +52,7 @@
 <main class="shell">
 
   <section class="intro">
-    <p class="eyebrow">MULTI-PROTOCOL → SING-BOX · WINDOWS</p>
+    <p class="eyebrow">MULTI-PROTOCOL → SING-BOX 1.14 / 1.15+ · WINDOWS</p>
     <h1>Universal share link to sing-box configuration</h1>
     <p class="lede" id="ledeText">Paste share links (<code>vless://</code>, <code>vmess://</code>, <code>trojan://</code>, <code>ss://</code>, <code>hysteria2://</code>, <code>tuic://</code>, <code>anytls://</code>, <code>wireguard://</code>, etc.) to generate a sing-box config for Windows. Runs entirely in this tab.</p>
   </section>
@@ -61,15 +61,15 @@
   <nav class="stepper" id="stepper" aria-label="Setup steps">
     <button type="button" class="step-item" data-step-btn="1" data-state="current">
       <span class="step-num">1</span>
-      <span class="step-text"><span class="step-title">Link</span><span class="step-desc">Paste &amp; parse</span></span>
+      <span class="step-text"><span class="step-title">Links</span><span class="step-desc">Paste &amp; group</span></span>
     </button>
     <button type="button" class="step-item" data-step-btn="2" data-state="upcoming">
       <span class="step-num">2</span>
-      <span class="step-text"><span class="step-title">DNS</span><span class="step-desc">Resolvers &amp; strategy</span></span>
+      <span class="step-text"><span class="step-title">DNS &amp; NTP</span><span class="step-desc">Resolvers &amp; FakeIP</span></span>
     </button>
     <button type="button" class="step-item" data-step-btn="3" data-state="upcoming">
       <span class="step-num">3</span>
-      <span class="step-text"><span class="step-title">Security</span><span class="step-desc">Leaks &amp; TUN</span></span>
+      <span class="step-text"><span class="step-title">TUN &amp; DPI</span><span class="step-desc">Leaks, Fragment &amp; Mux</span></span>
     </button>
     <button type="button" class="step-item" data-step-btn="4" data-state="upcoming">
       <span class="step-num">4</span>
@@ -106,7 +106,39 @@
 
       <div id="linkResults" class="link-results" aria-live="polite"></div>
 
-      <fieldset class="opt-group opt-group-wide platform-banner" style="margin-top: 24px;">
+      <fieldset class="opt-group opt-group-wide" id="multiNodeGroupBox" style="margin-top: 22px;">
+        <legend>Multi-node routing group <span class="legend-note">— applies when 2+ links are pasted</span></legend>
+        <div class="options-grid">
+          <div>
+            <label class="field">
+              <span class="field-label">Group mode</span>
+              <select id="optGroupMode">
+                <option value="urltest-selector" selected>Auto lowest-latency + manual selector (recommended)</option>
+                <option value="urltest">Auto lowest-latency only (urltest)</option>
+                <option value="selector">Manual selector only (selector)</option>
+              </select>
+            </label>
+          </div>
+          <div id="urltestFieldsBox">
+            <label class="field">
+              <span class="field-label">Latency probe URL</span>
+              <input type="text" id="optUrltestUrl" value="https://www.gstatic.com/generate_204">
+            </label>
+            <div class="field-row-2">
+              <label class="field">
+                <span class="field-label">Test interval</span>
+                <input type="text" id="optUrltestInterval" value="3m" placeholder="3m">
+              </label>
+              <label class="field">
+                <span class="field-label">Tolerance (ms)</span>
+                <input type="number" id="optUrltestTolerance" value="50" min="0" max="5000">
+              </label>
+            </div>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset class="opt-group opt-group-wide platform-banner" style="margin-top: 18px;">
         <legend>Target platform</legend>
         <div class="platform-badge">
           <span class="platform-badge-dot"></span>
@@ -121,20 +153,20 @@
 
       <div class="step-nav">
         <span class="step-nav-hint">Step 1 of 5</span>
-        <button class="btn btn-primary btn-sm" type="button" data-goto="2">Next: DNS →</button>
+        <button class="btn btn-primary btn-sm" type="button" data-goto="2">Next: DNS &amp; NTP →</button>
       </div>
     </div>
 
-    <!-- STEP 2 — DNS -->
+    <!-- STEP 2 — DNS & NTP -->
     <div class="step-panel" data-step="2">
       <div class="step-panel-head">
-        <h2>2. DNS resolution</h2>
-        <p>Configure encrypted remote resolution and local direct resolvers.</p>
+        <h2>2. DNS resolution, FakeIP &amp; NTP</h2>
+        <p>Configure encrypted remote resolution, 1.14+ FakeIP DNS server, and built-in NTP clock sync.</p>
       </div>
 
       <div class="options-grid">
         <fieldset class="opt-group">
-          <legend>Remote &amp; direct</legend>
+          <legend>Remote &amp; direct resolvers</legend>
 
           <label class="field">
             <span class="field-label">Remote resolver <small>Tunneled through the proxy</small></span>
@@ -160,12 +192,12 @@
           </label>
           <input type="text" id="optDirectDnsCustom" class="field-sub" placeholder="1.1.1.1 or https://doh.example.com/dns-query" hidden>
           <span class="field-label field-label-hint">
-            Defaults to <strong>System default</strong> — v2rayN's own default (DNSPod) is unreachable for many outside China.
+            Defaults to <strong>System default</strong> — DNSPod can be slow or unreachable outside mainland China.
           </span>
         </fieldset>
 
         <fieldset class="opt-group">
-          <legend>Bootstrap resolver</legend>
+          <legend>Bootstrap &amp; FakeIP (1.14+)</legend>
           <label class="field">
             <span class="field-label">Bootstrap resolver <small>Resolves the DNS servers' own hostnames</small></span>
             <select id="optBootstrapDns">
@@ -176,6 +208,43 @@
             </select>
           </label>
           <input type="text" id="optBootstrapDnsCustom" class="field-sub" placeholder="1.1.1.1" hidden>
+
+          <label class="toggle">
+            <input type="checkbox" id="optFakeIpEnable">
+            <span class="toggle-track"><span class="toggle-thumb"></span></span>
+            <span class="toggle-text">Enable FakeIP DNS server<small>Eliminates remote DNS round-trips &amp; prevents TUN DNS leaks</small></span>
+          </label>
+          <div id="fakeIpFieldsRow" hidden>
+            <div class="field-row-2">
+              <label class="field">
+                <span class="field-label">IPv4 range</span>
+                <input type="text" id="optFakeIpInet4" value="198.18.0.0/15">
+              </label>
+              <label class="field">
+                <span class="field-label">IPv6 range</span>
+                <input type="text" id="optFakeIpInet6" value="fc00::/18">
+              </label>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="opt-group opt-group-wide">
+          <legend>Built-in NTP time sync <span class="legend-note">— prevents VMess/Reality clock-skew failures</span></legend>
+          <label class="toggle">
+            <input type="checkbox" id="optNtpEnable">
+            <span class="toggle-track"><span class="toggle-thumb"></span></span>
+            <span class="toggle-text">Enable sing-box NTP client<small>Adjusts protocol timestamps internally without modifying OS clock</small></span>
+          </label>
+          <div id="ntpFieldsRow" class="field-row-2" hidden>
+            <label class="field">
+              <span class="field-label">NTP server</span>
+              <input type="text" id="optNtpServer" value="time.apple.com" placeholder="time.apple.com">
+            </label>
+            <label class="field">
+              <span class="field-label">Sync interval</span>
+              <input type="text" id="optNtpInterval" value="30m" placeholder="30m">
+            </label>
+          </div>
         </fieldset>
       </div>
 
@@ -183,21 +252,21 @@
         <span class="step-nav-hint">Step 2 of 5</span>
         <div class="input-row" style="margin-top:0;">
           <button class="btn btn-ghost btn-sm" type="button" data-goto="1">← Back</button>
-          <button class="btn btn-primary btn-sm" type="button" data-goto="3">Next: Security →</button>
+          <button class="btn btn-primary btn-sm" type="button" data-goto="3">Next: TUN &amp; DPI →</button>
         </div>
       </div>
     </div>
 
-    <!-- STEP 3 — SECURITY -->
+    <!-- STEP 3 — SECURITY & DPI BYPASS -->
     <div class="step-panel" data-step="3">
       <div class="step-panel-head">
-        <h2>3. Security posture</h2>
-        <p>Configure leak prevention and virtual TUN interface settings.</p>
+        <h2>3. Security, TUN &amp; DPI bypass</h2>
+        <p>Configure leak protection, virtual TUN settings, TLS ClientHello fragmentation, and Multiplex.</p>
       </div>
 
       <div class="options-grid">
         <fieldset class="opt-group">
-          <legend>Leak protection</legend>
+          <legend>Leak protection &amp; sniffing</legend>
           <label class="toggle">
             <input type="checkbox" id="optBlockQuic" checked>
             <span class="toggle-track"><span class="toggle-thumb"></span></span>
@@ -213,6 +282,16 @@
             <span class="toggle-track"><span class="toggle-thumb"></span></span>
             <span class="toggle-text">Block AAAA DNS answers<small>Forces IPv4 at the DNS level</small></span>
           </label>
+          <label class="toggle">
+            <input type="checkbox" id="optSniffEnable" checked>
+            <span class="toggle-track"><span class="toggle-thumb"></span></span>
+            <span class="toggle-text">Protocol sniffing (<code>action: "sniff"</code>)<small>Detects HTTP/TLS/QUIC/DNS domains for domain-based routing</small></span>
+          </label>
+          <label class="toggle" id="sniffOverrideRow">
+            <input type="checkbox" id="optSniffOverride">
+            <span class="toggle-track"><span class="toggle-thumb"></span></span>
+            <span class="toggle-text">Override destination with sniffed domain<small>Replaces raw IP destination with SNI/Host header</small></span>
+          </label>
         </fieldset>
 
         <fieldset class="opt-group">
@@ -224,10 +303,10 @@
           <label class="field">
             <span class="field-label">Stack</span>
             <select id="optTunStack">
-              <option value="default">default — sing-box native stack (recommended for 1.15+)</option>
-              <option value="gvisor" selected>gvisor — safest, most compatible (1.14)</option>
-              <option value="mixed">mixed</option>
-              <option value="system">system — fastest, needs native TUN driver support</option>
+              <option value="default" selected>Built-in stack (Recommended for 1.15+ — omits stack)</option>
+              <option value="gvisor">gvisor — legacy (1.14 and older)</option>
+              <option value="mixed">mixed — legacy (1.14 and older)</option>
+              <option value="system">system — legacy (1.14 and older)</option>
             </select>
           </label>
           <label class="toggle">
@@ -235,11 +314,84 @@
             <span class="toggle-track"><span class="toggle-thumb"></span></span>
             <span class="toggle-text">Strict route<small>Routes all system traffic into the TUN</small></span>
           </label>
-          <span class="field-label field-label-hint">
-            Own traffic is auto-excluded from the tunnel by process name.
-          </span>
+          <input type="checkbox" id="optAutoRedirect" hidden>
+          <label class="toggle">
+            <input type="checkbox" id="optEndpointIndependentNat">
+            <span class="toggle-track"><span class="toggle-thumb"></span></span>
+            <span class="toggle-text">Full-Cone NAT (<code>endpoint_independent_nat</code>)<small>Improves WebRTC, VoIP, and gaming UDP compatibility</small></span>
+          </label>
         </fieldset>
       </div>
+
+      <details class="adv-drawer" id="dpiMuxDrawer">
+        <summary>Advanced: TLS ClientHello Fragment &amp; Multiplex (smux / h2mux / Brutal)</summary>
+        <div class="adv-drawer-body">
+          <div class="options-grid" style="margin-top: 12px;">
+            <fieldset class="opt-group">
+              <legend>TLS fragmentation (DPI bypass)</legend>
+              <label class="toggle">
+                <input type="checkbox" id="optTlsFragment">
+                <span class="toggle-track"><span class="toggle-thumb"></span></span>
+                <span class="toggle-text">TLS ClientHello fragment<small>Splits ClientHello packets on TLS-enabled outbounds</small></span>
+              </label>
+              <label class="field" id="tlsFragmentFallbackRow" hidden>
+                <span class="field-label">Fallback delay <small>Connects unfragmented if fragmented handshake stalls</small></span>
+                <input type="text" id="optTlsFragmentFallback" value="500ms" placeholder="500ms">
+              </label>
+              <label class="toggle">
+                <input type="checkbox" id="optTlsRecordFragment">
+                <span class="toggle-track"><span class="toggle-thumb"></span></span>
+                <span class="toggle-text">TLS record fragment<small>Splits handshake across multiple TLS records</small></span>
+              </label>
+            </fieldset>
+
+            <fieldset class="opt-group">
+              <legend>Multiplex &amp; TCP Brutal</legend>
+              <label class="toggle">
+                <input type="checkbox" id="optMuxEnable">
+                <span class="toggle-track"><span class="toggle-thumb"></span></span>
+                <span class="toggle-text">Enable Multiplex<small>Applies to VLESS, VMess, Trojan &amp; Shadowsocks</small></span>
+              </label>
+              <div id="muxFieldsRow" hidden>
+                <div class="field-row-2">
+                  <label class="field">
+                    <span class="field-label">Protocol</span>
+                    <select id="optMuxProtocol">
+                      <option value="h2mux" selected>h2mux</option>
+                      <option value="smux">smux</option>
+                      <option value="yamux">yamux</option>
+                    </select>
+                  </label>
+                  <label class="field">
+                    <span class="field-label">Max connections</span>
+                    <input type="number" id="optMuxMaxConnections" value="4" min="1" max="64">
+                  </label>
+                </div>
+                <label class="toggle">
+                  <input type="checkbox" id="optMuxPadding">
+                  <span class="toggle-track"><span class="toggle-thumb"></span></span>
+                  <span class="toggle-text">Padding<small>Adds random length padding to mux frames</small></span>
+                </label>
+                <label class="toggle">
+                  <input type="checkbox" id="optBrutalEnable">
+                  <span class="toggle-track"><span class="toggle-thumb"></span></span>
+                  <span class="toggle-text">TCP Brutal congestion control<small>Requires server support &amp; disables max_connections</small></span>
+                </label>
+                <div class="field-row-2" id="brutalFieldsRow" hidden>
+                  <label class="field">
+                    <span class="field-label">Upload (Mbps)</span>
+                    <input type="number" id="optBrutalUpMbps" value="100" min="1" max="10000">
+                  </label>
+                  <label class="field">
+                    <span class="field-label">Download (Mbps)</span>
+                    <input type="number" id="optBrutalDownMbps" value="100" min="1" max="10000">
+                  </label>
+                </div>
+              </div>
+            </fieldset>
+          </div>
+        </div>
+      </details>
 
       <div class="step-nav">
         <span class="step-nav-hint">Step 3 of 5</span>
@@ -254,7 +406,7 @@
     <div class="step-panel" data-step="4">
       <div class="step-panel-head">
         <h2>4. Optional extras</h2>
-        <p>Add local proxy ports, rule-sets, or direct bypass lists.</p>
+        <p>Add local proxy ports, 1.14+ rule-set HTTP clients, persistent cache options, or direct bypass lists.</p>
       </div>
 
       <div class="options-grid">
@@ -285,7 +437,7 @@
         </fieldset>
 
         <fieldset class="opt-group">
-          <legend>Rule sets &amp; caching</legend>
+          <legend>Rule sets &amp; cache file (1.14+)</legend>
           <label class="toggle">
             <input type="checkbox" id="optUseGeositePrivate">
             <span class="toggle-track"><span class="toggle-thumb"></span></span>
@@ -298,13 +450,32 @@
               <option value="local" selected>Local file on disk</option>
             </select>
           </label>
+          <label class="field" id="ruleSetHttpClientRow" hidden>
+            <span class="field-label">Remote download detour (<code>http_clients</code>)</span>
+            <select id="optRuleSetHttpClient">
+              <option value="direct" selected>direct — download rule-set directly</option>
+              <option value="proxy">proxy — download rule-set via proxy</option>
+            </select>
+          </label>
           <input type="text" id="optRuleSetPath" class="field-sub"
                  value="C:\\sing-box\\geosite-private.srs">
           <label class="toggle">
             <input type="checkbox" id="optCacheFile">
             <span class="toggle-track"><span class="toggle-thumb"></span></span>
-            <span class="toggle-text">DNS cache file<small>Persists DNS cache across restarts</small></span>
+            <span class="toggle-text">Enable cache file (<code>cache.db</code>)<small>Persists selected node, DNS &amp; FakeIP across restarts</small></span>
           </label>
+          <div id="cacheSubOptionsRow" hidden>
+            <label class="toggle">
+              <input type="checkbox" id="optStoreDns" checked>
+              <span class="toggle-track"><span class="toggle-thumb"></span></span>
+              <span class="toggle-text">Persist DNS cache (<code>store_dns</code>)<small>Replaces legacy <code>store_rdrc</code> in sing-box 1.14+</small></span>
+            </label>
+            <label class="toggle">
+              <input type="checkbox" id="optStoreFakeip" checked>
+              <span class="toggle-track"><span class="toggle-thumb"></span></span>
+              <span class="toggle-text">Persist FakeIP mappings (<code>store_fakeip</code>)<small>Prevents broken connections when FakeIP is enabled</small></span>
+            </label>
+          </div>
         </fieldset>
 
         <fieldset class="opt-group opt-group-wide">
@@ -347,7 +518,7 @@
         <div class="path-track">
           <div class="path-node" data-node="link" data-state="idle">
             <span class="node-box"></span>
-            <span class="node-label">Link</span>
+            <span class="node-label">Links</span>
           </div>
           <div class="path-wire" data-wire="1"><span class="wire-pulse"></span></div>
           <div class="path-node" data-node="tls" data-state="idle">
@@ -357,7 +528,7 @@
           <div class="path-wire" data-wire="2"><span class="wire-pulse"></span></div>
           <div class="path-node" data-node="dns" data-state="idle">
             <span class="node-box"></span>
-            <span class="node-label">DoH DNS</span>
+            <span class="node-label">DNS / FakeIP</span>
           </div>
           <div class="path-wire" data-wire="3"><span class="wire-pulse"></span></div>
           <div class="path-node" data-node="route" data-state="idle">
