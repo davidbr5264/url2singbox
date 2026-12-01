@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Config Forge — vless:// to sing-box (Linux)</title>
 <meta name="description" content="Convert vless:// links into sing-box client configs for Linux, generated with the same DNS/routing architecture as v2rayN's actual source code. Runs entirely in your browser — nothing is uploaded.">
-<meta name="theme-color" content="#FFFFFF">
+<meta name="theme-color" content="#131314">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Config Forge — vless:// to sing-box (Linux)">
 <meta property="og:description" content="Convert vless:// links into a sing-box client config for Linux. Runs entirely in your browser — nothing is uploaded.">
@@ -35,6 +35,16 @@
       <span class="pill" data-label="runs">Client-side only</span>
       <span class="pill pill-target" data-label="target" id="platformPill">sing-box · linux</span>
       <a href="index.html" class="pill-link">Switch to Windows →</a>
+      <button id="themeToggleBtn" class="theme-toggle" type="button" aria-label="Switch to light theme" title="Toggle dark/light theme">
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+        </svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+        </svg>
+        <span id="themeToggleLabel">Light</span>
+      </button>
     </div>
   </div>
 </header>

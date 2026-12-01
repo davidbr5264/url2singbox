@@ -1458,4 +1458,54 @@ applyPlatformDefaults();
 
   render();
 })();
+
+// ============================================================
+// THEME TOGGLE (Dark default / Light)
+// ============================================================
+(function () {
+  const THEME_STORAGE_KEY = "configforge:theme:v1";
+  const root = document.documentElement;
+  const toggleBtn = document.getElementById("themeToggleBtn");
+  const toggleLabel = document.getElementById("themeToggleLabel");
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+
+  function applyTheme(theme) {
+    const resolved = theme === "light" ? "light" : "dark";
+    root.setAttribute("data-theme", resolved);
+    if (metaTheme) {
+      metaTheme.setAttribute("content", resolved === "light" ? "#FFFFFF" : "#131314");
+    }
+    if (toggleLabel) {
+      toggleLabel.textContent = resolved === "dark" ? "Light" : "Dark";
+    }
+    if (toggleBtn) {
+      toggleBtn.setAttribute(
+        "aria-label",
+        resolved === "dark" ? "Switch to light theme" : "Switch to dark theme"
+      );
+    }
+  }
+
+  let savedTheme = "dark";
+  try {
+    const stored = localStorage.getItem(THEME_STORAGE_KEY);
+    if (stored === "light" || stored === "dark") savedTheme = stored;
+  } catch {
+    // ignore storage errors
+  }
+  applyTheme(savedTheme);
+
+  if (toggleBtn) {
+    toggleBtn.addEventListener("click", () => {
+      const next = root.getAttribute("data-theme") === "light" ? "dark" : "light";
+      applyTheme(next);
+      try {
+        localStorage.setItem(THEME_STORAGE_KEY, next);
+      } catch {
+        // ignore storage errors
+      }
+    });
+  }
+})();
+
 } // end: if (typeof document !== "undefined")
