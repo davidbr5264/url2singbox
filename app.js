@@ -2,7 +2,7 @@
    Config Forge — vless:// -> sing-box client config (Windows)
    Pure client-side. No network calls, no data leaves the tab.
 
-   Last checked against 2dust/v2rayN @ master 57f17d5 (v7.25.6+, 2026-10-20):
+   Last checked against 2dust/v2rayN @ master (v7.25.6+, 2026-11-26):
    SingboxDnsService.cs, SingboxRoutingService.cs, SingboxOutboundService.cs,
    SingboxRulesetService.cs, BaseFmt.cs, VLESSFmt.cs, Global.cs, Sample/ —
    validated with `sing-box check` on sing-box 1.14.4. See
@@ -191,10 +191,10 @@ function parseVlessLink(raw, index) {
   // v2rayN normalizes both vision variants to the same flow value.
   if (flow === "xtls-rprx-vision-udp443") flow = "xtls-rprx-vision";
   // v2rayN's own sing-box generator refuses these outright (it returns
-  // "Incorrect configuration - kcp/xhttp"): sing-box has no equivalent
+  // "Incorrect configuration - kcp/xhttp/xdrive"): sing-box has no equivalent
   // transport, so silently emitting raw TCP would give a config that
   // connects to nothing. Fail loudly instead.
-  if (["xhttp", "splithttp", "kcp", "mkcp"].includes(network)) {
+  if (["xhttp", "splithttp", "xdrive", "kcp", "mkcp"].includes(network)) {
     return { ok: false, raw, error: `Transport "${network}" isn't supported by sing-box (v2rayN refuses it for sing-box too) — use an Xray core for this link.` };
   }
   const encryption = (query.get("encryption") || "none").toLowerCase();

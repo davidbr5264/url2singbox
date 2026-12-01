@@ -123,8 +123,8 @@ test("ECH DNS-reference (://) form becomes enabled+query_server_name, like v2ray
   assert.ok(plain.dns.rules.some(r => Array.isArray(r.query_type) && r.query_type.includes(65)));
 });
 
-test("xhttp / kcp transports are rejected (sing-box has no equivalent; v2rayN refuses too)", () => {
-  for (const t of ["xhttp", "kcp"]) {
+test("xhttp / xdrive / kcp transports are rejected (sing-box has no equivalent; v2rayN refuses too)", () => {
+  for (const t of ["xhttp", "xdrive", "kcp"]) {
     const e = parseVlessLink(`vless://d4b37f8e-d151-4baf-a38f-08553ad4430b@example.com:443?security=tls&type=${t}&sni=example.com#X`, 0);
     assert.equal(e.ok, false, t);
     assert.ok(e.error.includes(t));
