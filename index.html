@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Config Forge — sing-box 1.14 / 1.15+ Workbench (Windows)</title>
+<meta name="description" content="Split-pane workbench to convert proxy share links into sing-box 1.14 / 1.15+ client configs for Windows. Runs 100% locally in your browser.">
+<meta name="theme-color" content="#080A0F">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22><rect width=%2224%22 height=%2224%22 rx=%226%22 fill=%22%2300E5FF%22/><path d=%22M5 17H12V12H19%22 stroke=%22%2304131C%22 stroke-width=%222.4%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/><circle cx=%225%22 cy=%2217%22 r=%222.2%22 fill=%22%2304131C%22/><circle cx=%2212%22 cy=%2212%22 r=%222.2%22 fill=%22%2304131C%22/><circle cx=%2219%22 cy=%227%22 r=%222.2%22 fill=%22%2304131C%22/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none">
+          <path d="M5 17H12V12H19" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="5" cy="17" r="2.2" fill="currentColor"/>
+          <circle cx="12" cy="12" r="2.2" fill="currentColor"/>
+          <circle cx="19" cy="7" r="2.2" fill="currentColor"/>
+        </svg>
+      </div>
+      <div class="brand-title-wrap">
+        <div class="brand-name">Config<span>Forge</span></div>
+        <div class="brand-sub">SING-BOX 1.14 / 1.15+ LIVE WORKBENCH</div>
+      </div>
+    </div>
+
+    <div class="topbar-controls">
+      <span class="chip"><span class="chip-dot"></span>Client-side only</span>
+      <span class="chip" id="platformPill">sing-box · windows</span>
+      <nav class="os-switch" aria-label="Target OS">
+        <span class="active">Windows</span><a href="linux.html">Linux</a>
+      </nav>
+      <span id="settingsStatus" class="parse-status" role="status" aria-live="polite"></span>
+      <button id="resetOptionsBtn" class="btn btn-ghost btn-sm" type="button">Reset</button>
+      <button id="themeToggleBtn" class="theme-btn" type="button" aria-label="Switch to light theme" title="Toggle theme">
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+        </svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+        </svg>
+        <span id="themeToggleLabel">Light</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="workbench">
+
+  <!-- LEFT PANE: SHARE LINK DOCK + CATEGORY DECK -->
+  <div class="pane-left">
+
+    <!-- 1. SHARE LINK DOCK (Always visible) -->
+    <section class="card">
+      <div class="card-header">
+        <h1 class="card-title">
+          <span class="card-tag">01 · INPUT</span>
+          Share Links &amp; Node Pool
+        </h1>
+        <span id="parseStatus" class="parse-status" role="status" aria-live="polite"></span>
+      </div>
+
+      <p id="ledeText" class="field-hint" style="margin: 0 0 10px;">
+        Paste one or more share links (<code>vless://</code>, <code>vmess://</code>, <code>trojan://</code>, <code>ss://</code>, <code>hysteria2://</code>, <code>tuic://</code>, <code>anytls://</code>, <code>naive+https://</code>, <code>wireguard://</code>, <code>socks5://</code>, <code>http(s)://</code>) — live JSON updates automatically on the right.
+      </p>
+
+      <textarea id="vlessInput" class="link-dock" rows="4" spellcheck="false"
+        placeholder="vless://...&#10;hysteria2://...&#10;anytls://..."></textarea>
+
+      <div class="toolbar-row">
+        <div class="btn-group">
+          <button id="parseBtn" class="btn btn-primary btn-sm" type="button">Parse &amp; Build</button>
+          <button id="sampleBtn" class="btn btn-ghost btn-sm" type="button">Load Multi-Protocol Sample</button>
+        </div>
+        <span class="field-hint" style="margin:0;" id="platformHint">TUN requires Administrator privileges — launch sing-box as Administrator.</span>
+      </div>
+
+      <div id="linkResults" class="link-results" aria-live="polite"></div>
+      <select id="optPlatform" hidden><option value="windows" selected>Windows</option></select>
+    </section>
+
+    <!-- 2. CATEGORY CONTROL DECK -->
+    <section class="card">
+      <nav class="deck-tabs" role="tablist" aria-label="Configuration sections">
+        <button type="button" class="deck-tab" data-deck-btn="routing" data-active="1">
+          <span class="deck-tab-num">02</span> Routing &amp; Groups
+        </button>
+        <button type="button" class="deck-tab" data-deck-btn="dns" data-active="0">
+          <span class="deck-tab-num">03</span> DNS, FakeIP &amp; NTP
+        </button>
+        <button type="button" class="deck-tab" data-deck-btn="tun" data-active="0">
+          <span class="deck-tab-num">04</span> TUN, DPI &amp; Mux
+        </button>
+        <button type="button" class="deck-tab" data-deck-btn="extras" data-active="0">
+          <span class="deck-tab-num">05</span> Extras &amp; Bypass
+        </button>
+      </nav>
+
+      <!-- DECK PANE 1: ROUTING & GROUPS -->
+      <div class="deck-pane" data-deck="routing" data-active="1" style="margin-top: 16px;">
+        <div class="grid-2">
+          <fieldset class="sub-box" id="multiNodeGroupBox">
+            <legend>Multi-Node Group (2+ Links)</legend>
+            <label class="field">
+              <span class="field-label">Group mode</span>
+              <select id="optGroupMode">
+                <option value="urltest-selector" selected>Auto lowest-latency + manual selector</option>
+                <option value="urltest">Auto lowest-latency only (urltest)</option>
+                <option value="selector">Manual selector only (selector)</option>
+              </select>
+            </label>
+            <div id="urltestFieldsBox">
+              <label class="field">
+                <span class="field-label">Latency probe URL</span>
+                <input type="text" id="optUrltestUrl" value="https://www.gstatic.com/generate_204">
+              </label>
+              <div class="field-row-2">
+                <label class="field">
+                  <span class="field-label">Test interval</span>
+                  <input type="text" id="optUrltestInterval" value="3m" placeholder="3m">
+                </label>
+                <label class="field">
+                  <span class="field-label">Tolerance (ms)</span>
+                  <input type="number" id="optUrltestTolerance" value="50" min="0" max="5000">
+                </label>
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset class="sub-box">
+            <legend>Traffic &amp; Leak Guard</legend>
+            <label class="toggle">
+              <input type="checkbox" id="optBlockQuic" checked>
+              <span class="toggle-track"><span class="toggle-thumb"></span></span>
+              <span class="toggle-text">Block UDP/443 (QUIC)<small>Prevents HTTP/3 proxy bypass</small></span>
+            </label>
+            <label class="toggle">
+              <input type="checkbox" id="optBlockIpv6" checked>
+              <span class="toggle-track"><span class="toggle-thumb"></span></span>
+              <span class="toggle-text">Reject IPv6<small>Prevents dual-stack IPv6 leaks</small></span>
+            </label>
+            <label class="toggle">
+              <input type="checkbox" id="optSniffEnable" checked>
+              <span class="toggle-track"><span class="toggle-thumb"></span></span>
+              <span class="toggle-text">Protocol sniffing (<code>action: "sniff"</code>)<small>Extracts SNI/Host for domain rules</small></span>
+            </label>
+            <label class="toggle" id="sniffOverrideRow">
+              <input type="checkbox" id="optSniffOverride">
+              <span class="toggle-track"><span class="toggle-thumb"></span></span>
+              <span class="toggle-text">Override destination with sniffed domain<small>Replaces raw destination IP with SNI/Host</small></span>
+            </label>
+          </fieldset>
+        </div>
+      </div>
+
+      <!-- DECK PANE 2: DNS, FAKEIP & NTP -->
+      <div class="deck-pane" data-deck="dns" data-active="0" style="margin-top: 16px;">
+        <div class="grid-2">
+          <fieldset class="sub-box">
+            <legend>Remote &amp; Direct Resolvers</legend>
+            <label class="field">
+              <span class="field-label">Remote resolver <small>Tunneled through proxy</small></span>
+              <select id="optRemoteDns">
+                <option value="https://cloudflare-dns.com/dns-query" selected>Cloudflare — cloudflare-dns.com</option>
+                <option value="https://dns.google/dns-query">Google — dns.google</option>
+                <option value="https://dns.cloudflare.com/dns-query">Cloudflare (alt) — dns.cloudflare.com</option>
+                <option value="1.1.1.1">1.1.1.1 (plain UDP)</option>
+                <option value="custom">Custom address…</option>
+              </select>
+            </label>
+            <input type="text" id="optRemoteDnsCustom" class="field-sub" placeholder="https://doh.example.com/dns-query" hidden>
+
+            <label class="field">
+              <span class="field-label">Direct resolver <small>For LAN &amp; bypass rules</small></span>
+              <select id="optDirectDns">
+                <option value="119.29.29.29">119.29.29.29 — DNSPod</option>
+                <option value="223.5.5.5">223.5.5.5 — AliDNS</option>
+                <option value="https://doh.pub/dns-query">doh.pub (DoH)</option>
+                <option value="system" selected>System default (recommended)</option>
+                <option value="custom">Custom address…</option>
+              </select>
+            </label>
+            <input type="text" id="optDirectDnsCustom" class="field-sub" placeholder="1.1.1.1 or https://doh.example.com/dns-query" hidden>
+
+            <label class="field">
+              <span class="field-label">Bootstrap resolver <small>Resolves DoH server hostnames</small></span>
+              <select id="optBootstrapDns">
+                <option value="119.29.29.29">119.29.29.29 — DNSPod</option>
+                <option value="223.5.5.5">223.5.5.5 — AliDNS</option>
+                <option value="system" selected>System default</option>
+                <option value="custom">Custom IP…</option>
+              </select>
+            </label>
+            <input type="text" id="optBootstrapDnsCustom" class="field-sub" placeholder="1.1.1.1" hidden>
+          </fieldset>
+
+          <fieldset class="sub-box">
+            <legend>FakeIP (1.14+) &amp; NTP Sync</legend>
+            <label class="toggle">
+              <input type="checkbox" id="optFakeIpEnable">
+              <span class="toggle-track"><span class="toggle-thumb"></span></span>
+              <span class="toggle-text">Enable FakeIP DNS server<small>Zero-latency DNS &amp; TUN leak prevention</small></span>
+            </label>
+            <div id="fakeIpFieldsRow" hidden>
+              <div class="field-row-2">
+                <label class="field">
+                  <span class="field-label">IPv4 CIDR</span>
+                  <input type="text" id="optFakeIpInet4" value="198.18.0.0/15">
+                </label>
+                <label class="field">
+                  <span class="field-label">IPv6 CIDR</span>
+                  <input type="text" id="optFakeIpInet6" value="fc00::/18">
+                </label>
+              </div>
+            </div>
+
+            <label class="toggle">
+              <input type="checkbox" id="optBlockAaaaQuery">
+              <span class="toggle-track"><span class="toggle-thumb"></span></span>
+              <span class="toggle-text">Block AAAA DNS queries<small>Forces IPv4 resolution</small></span>
+            </label>
+
+            <label class="toggle">
+              <input type="checkbox" id="optNtpEnable">
+              <span class="toggle-track"><span class="toggle-thumb"></span></span>
+              <span class="toggle-text">Built-in NTP time sync<small>Prevents VMess/Reality clock-skew failures</small></span>
+            </label>
+            <div id="ntpFieldsRow" class="field-row-2" hidden>
+              <label class="field">
+                <span class="field-label">NTP server</span>
+                <input type="text" id="optNtpServer" value="time.apple.com" placeholder="time.apple.com">
+              </label>
+              <label class="field">
+                <span class="field-label">Sync interval</span>
+                <input type="text" id="optNtpInterval" value="30m" placeholder="30m">
+              </label>
+            </div>
+          </fieldset>
+        </div>
+      </div>
+
+      <!-- DECK PANE 3: TUN, DPI & MUX -->
+      <div class="deck-pane" data-deck="tun" data-active="0" style="margin-top: 16px;">
+        <div class="grid-2">
+          <fieldset class="sub-box">
+            <legend>TUN Virtual Interface</legend>
+            <label class="field">
+              <span class="field-label">TUN Address (CIDR)</span>
+              <input type="text" id="optTunAddr" value="172.18.0.1/30">
+            </label>
+            <label class="field">
+              <span class="field-label">TUN Stack</span>
+              <select id="optTunStack">
+                <option value="default" selected>Built-in stack (1.15+ recommended — omits stack)</option>
+                <option value="gvisor">gvisor — legacy (1.14 and older)</option>
+                <option value="mixed">mixed — legacy (1.14 and older)</option>
+                <option value="system">system — legacy (1.14 and older)</option>
+              </select>
+            </label>
+            <label class="toggle">
+              <input type="checkbox" id="optStrictRoute" checked>
+              <span class="toggle-track"><span class="toggle-thumb"></span></span>
+              <span class="toggle-text">Strict route<small>Captures all system traffic into TUN</small></span>
+            </label>
+            <input type="checkbox" id="optAutoRedirect" hidden>
+            <label class="toggle">
+              <input type="checkbox" id="optEndpointIndependentNat">
+              <span class="toggle-track"><span class="toggle-thumb"></span></span>
+              <span class="toggle-text">Full-Cone NAT (<code>endpoint_independent_nat</code>)<small>Improves WebRTC, VoIP &amp; gaming UDP</small></span>
+            </label>
+          </fieldset>
+
+          <fieldset class="sub-box">
+            <legend>TLS Fragment &amp; Multiplex</legend>
+            <label class="toggle">
+              <input type="checkbox" id="optTlsFragment">
+              <span class="toggle-track"><span class="toggle-thumb"></span></span>
+              <span class="toggle-text">TLS ClientHello fragment<small>Splits ClientHello packets to bypass SNI DPI</small></span>
+            </label>
+            <label class="field" id="tlsFragmentFallbackRow" hidden>
+              <span class="field-label">Fragment fallback delay</span>
+              <input type="text" id="optTlsFragmentFallback" value="500ms" placeholder="500ms">
+            </label>
+            <label class="toggle">
+              <input type="checkbox" id="optTlsRecordFragment">
+              <span class="toggle-track"><span class="toggle-thumb"></span></span>
+              <span class="toggle-text">TLS record fragment<small>Splits handshake across multiple TLS records</small></span>
+            </label>
+
+            <label class="toggle">
+              <input type="checkbox" id="optMuxEnable">
+              <span class="toggle-track"><span class="toggle-thumb"></span></span>
+              <span class="toggle-text">Enable Multiplex (smux / h2mux)<small>Applies to VLESS (non-Vision), VMess, Trojan &amp; SS</small></span>
+            </label>
+            <div id="muxFieldsRow" hidden>
+              <div class="field-row-2">
+                <label class="field">
+                  <span class="field-label">Protocol</span>
+                  <select id="optMuxProtocol">
+                    <option value="h2mux" selected>h2mux</option>
+                    <option value="smux">smux</option>
+                    <option value="yamux">yamux</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span class="field-label">Max connections</span>
+                  <input type="number" id="optMuxMaxConnections" value="4" min="1" max="64">
+                </label>
+              </div>
+              <label class="toggle">
+                <input type="checkbox" id="optMuxPadding">
+                <span class="toggle-track"><span class="toggle-thumb"></span></span>
+                <span class="toggle-text">Padding<small>Adds random padding to mux frames</small></span>
+              </label>
+              <label class="toggle">
+                <input type="checkbox" id="optBrutalEnable">
+                <span class="toggle-track"><span class="toggle-thumb"></span></span>
+                <span class="toggle-text">TCP Brutal congestion control<small>Requires server support &amp; overrides max_connections</small></span>
+              </label>
+              <div class="field-row-2" id="brutalFieldsRow" hidden>
+                <label class="field">
+                  <span class="field-label">Upload (Mbps)</span>
+                  <input type="number" id="optBrutalUpMbps" value="100" min="1" max="10000">
+                </label>
+                <label class="field">
+                  <span class="field-label">Download (Mbps)</span>
+                  <input type="number" id="optBrutalDownMbps" value="100" min="1" max="10000">
+                </label>
+              </div>
+            </div>
+          </fieldset>
+        </div>
+      </div>
+
+      <!-- DECK PANE 4: EXTRAS & BYPASS -->
+      <div class="deck-pane" data-deck="extras" data-active="0" style="margin-top: 16px;">
+        <div class="grid-2">
+          <fieldset class="sub-box">
+            <legend>Local Ports &amp; Clash API</legend>
+            <label class="toggle">
+              <input type="checkbox" id="optSocksEnable">
+              <span class="toggle-track"><span class="toggle-thumb"></span></span>
+              <span class="toggle-text">Mixed SOCKS5/HTTP inbound<small>Off = TUN-only mode</small></span>
+            </label>
+            <label class="field field-inline" id="socksPortRow">
+              <span class="field-label">Listen port</span>
+              <input type="number" id="optSocksPort" value="10808" min="1" max="65535">
+            </label>
+
+            <label class="toggle">
+              <input type="checkbox" id="optClashApi">
+              <span class="toggle-track"><span class="toggle-thumb"></span></span>
+              <span class="toggle-text">Clash API controller<small>Bound to 127.0.0.1 for dashboards</small></span>
+            </label>
+            <label class="field field-inline" id="clashPortRow">
+              <span class="field-label">API port</span>
+              <input type="number" id="optClashPort" value="10814" min="1" max="65535">
+            </label>
+            <label class="field" id="clashSecretRow">
+              <span class="field-label">API secret</span>
+              <input type="text" id="optClashSecret" placeholder="Optional bearer secret">
+            </label>
+          </fieldset>
+
+          <fieldset class="sub-box">
+            <legend>Rule-Sets &amp; Cache DB (1.14+)</legend>
+            <label class="toggle">
+              <input type="checkbox" id="optUseGeositePrivate">
+              <span class="toggle-track"><span class="toggle-thumb"></span></span>
+              <span class="toggle-text">geosite-private rule-set<small><code>ip_is_private</code> already covers private IPs</small></span>
+            </label>
+            <label class="field" id="ruleSetModeRow">
+              <span class="field-label">Rule-set source</span>
+              <select id="optRuleSetMode">
+                <option value="remote">Auto-download (SagerNet)</option>
+                <option value="local" selected>Local .srs file on disk</option>
+              </select>
+            </label>
+            <label class="field" id="ruleSetHttpClientRow" hidden>
+              <span class="field-label">Download detour (<code>http_clients</code>)</span>
+              <select id="optRuleSetHttpClient">
+                <option value="direct" selected>direct — download directly</option>
+                <option value="proxy">proxy — download via proxy</option>
+              </select>
+            </label>
+            <input type="text" id="optRuleSetPath" class="field-sub" value="C:\\sing-box\\geosite-private.srs">
+
+            <label class="toggle">
+              <input type="checkbox" id="optCacheFile">
+              <span class="toggle-track"><span class="toggle-thumb"></span></span>
+              <span class="toggle-text">Enable <code>cache.db</code><small>Persists node selection, DNS &amp; FakeIP</small></span>
+            </label>
+            <div id="cacheSubOptionsRow" hidden>
+              <label class="toggle">
+                <input type="checkbox" id="optStoreDns" checked>
+                <span class="toggle-track"><span class="toggle-thumb"></span></span>
+                <span class="toggle-text">Persist DNS cache (<code>store_dns</code>)<small>1.14+ replacement for store_rdrc</small></span>
+              </label>
+              <label class="toggle">
+                <input type="checkbox" id="optStoreFakeip" checked>
+                <span class="toggle-track"><span class="toggle-thumb"></span></span>
+                <span class="toggle-text">Persist FakeIP mappings (<code>store_fakeip</code>)<small>Required when FakeIP is enabled</small></span>
+              </label>
+            </div>
+          </fieldset>
+
+          <fieldset class="sub-box">
+            <legend>Bypass Domains (Direct)</legend>
+            <textarea id="optBypassDomains" class="bypass-input" rows="4" spellcheck="false"
+              placeholder="example.com&#10;.internal.corp&#10;keyword:analytics&#10;regex:^ads\."></textarea>
+            <span class="field-hint">Use <code>.</code> / <code>*.</code> for subdomains, <code>keyword:</code>, or <code>regex:</code></span>
+          </fieldset>
+
+          <fieldset class="sub-box">
+            <legend>Bypass Applications (Direct)</legend>
+            <span class="field-label" id="bypassAppsLabel">Bypass applications — one Windows executable per line</span>
+            <textarea id="optBypassApps" class="bypass-input" rows="3" spellcheck="false"
+              placeholder="steam.exe&#10;EpicGamesLauncher.exe&#10;C:\Program Files\App\app.exe"></textarea>
+            <span class="field-hint" id="bypassAppsHint">Matches by exact executable filename (basename only).</span>
+          </fieldset>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- RIGHT PANE: LIVE CONFIG.JSON TELEMETRY INSPECTOR -->
+  <aside class="pane-right" aria-label="Live config.json output">
+    <div class="inspector-bar">
+      <div class="inspector-title">
+        <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span>config.json</span>
+      </div>
+      <div class="btn-group">
+        <button id="copyBtn" class="btn btn-ghost btn-sm" type="button" disabled>Copy JSON</button>
+        <button id="downloadBtn" class="btn btn-primary btn-sm" type="button" disabled>Download</button>
+      </div>
+    </div>
+
+    <div class="telemetry-strip" id="signalPath" aria-label="Pipeline telemetry">
+      <div class="path-node" data-node="link" data-state="idle"><span class="node-box"></span><span>Links</span></div>
+      <div class="path-wire" data-wire="1"></div>
+      <div class="path-node" data-node="tls" data-state="idle"><span class="node-box"></span><span>TLS/Reality</span></div>
+      <div class="path-wire" data-wire="2"></div>
+      <div class="path-node" data-node="dns" data-state="idle"><span class="node-box"></span><span>DNS/FakeIP</span></div>
+      <div class="path-wire" data-wire="3"></div>
+      <div class="path-node" data-node="route" data-state="idle"><span class="node-box"></span><span>Route</span></div>
+      <div class="path-wire" data-wire="4"></div>
+      <div class="path-node" data-node="out" data-state="idle"><span class="node-box"></span><span>Ready</span></div>
+    </div>
+
+    <div id="warnings" class="warnings" role="status" aria-live="polite" hidden></div>
+
+    <pre id="output" class="output-code"><code id="outputCode">// Paste share links on the left to inspect live config.json</code></pre>
+  </aside>
+
+</main>
+
+<footer class="site-footer">
+  <span>Config Forge · 100% client-side execution — zero telemetry or uploads</span>
+  <span>Interface <code>singbox_tun</code> · MTU <code>9000</code> · Log <code>warn</code> · Verify with <code>sing-box check -c config.json</code></span>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
