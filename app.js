@@ -2118,25 +2118,46 @@ applyConditionalVisibility();
 applyPlatformDefaults();
 
 // ============================================================
-// WORKBENCH CATEGORY DECK TABS
+// WIZARD STEP NAVIGATION
 // ============================================================
 (function () {
-  const deckTabs = document.querySelectorAll(".deck-tab");
-  const deckPanes = document.querySelectorAll(".deck-pane");
-  if (!deckTabs.length || !deckPanes.length) return;
+  const stepperEl = document.querySelector(".stepper");
+  if (!stepperEl) return;
 
-  function activateDeck(name) {
-    deckTabs.forEach(tab => {
-      tab.dataset.active = tab.dataset.deckBtn === name ? "1" : "0";
+  const TOTAL_STEPS = document.querySelectorAll(".step-panel").length || 5;
+  let current = 1;
+  let furthest = 1;
+  let firstRender = true;
+
+  function render() {
+    document.querySelectorAll(".step-panel").forEach(el => {
+      el.dataset.active = Number(el.dataset.step) === current ? "1" : "0";
     });
-    deckPanes.forEach(pane => {
-      pane.dataset.active = pane.dataset.deck === name ? "1" : "0";
+    document.querySelectorAll(".step-item").forEach(el => {
+      const n = Number(el.dataset.stepBtn);
+      el.dataset.state = n === current ? "current" : (n < furthest || n < current ? "done" : "upcoming");
     });
+    if (!firstRender) {
+      window.scrollTo({ top: stepperEl.offsetTop - 12, behavior: "smooth" });
+    }
+    firstRender = false;
   }
 
-  deckTabs.forEach(tab => {
-    tab.addEventListener("click", () => activateDeck(tab.dataset.deckBtn));
+  function goTo(n) {
+    n = Math.max(1, Math.min(TOTAL_STEPS, n));
+    current = n;
+    if (n > furthest) furthest = n;
+    render();
+  }
+
+  document.querySelectorAll("[data-goto]").forEach(btn => {
+    btn.addEventListener("click", () => goTo(Number(btn.dataset.goto)));
   });
+  document.querySelectorAll(".step-item").forEach(item => {
+    item.addEventListener("click", () => goTo(Number(item.dataset.stepBtn)));
+  });
+
+  render();
 })();
 
 // ============================================================
@@ -2153,7 +2174,7 @@ applyPlatformDefaults();
     const resolved = theme === "light" ? "light" : "dark";
     root.setAttribute("data-theme", resolved);
     if (metaTheme) {
-      metaTheme.setAttribute("content", resolved === "light" ? "#F4F6FA" : "#080A0F");
+      metaTheme.setAttribute("content", resolved === "light" ? "#FFFFFF" : "#131314");
     }
     if (toggleLabel) {
       toggleLabel.textContent = resolved === "dark" ? "Light" : "Dark";
