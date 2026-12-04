@@ -1846,7 +1846,7 @@ function applyPlatformDefaults() {
     btn.classList.toggle("active", btn.dataset.os === platform);
   });
   setHidden("autoRedirectRow", !isLinux);
-  document.title = `Config Forge — sing-box 1.14–1.17+ Workbench (${isLinux ? "Linux" : "Windows"})`;
+  document.title = `Config Forge — Minimalist Native Studio (${isLinux ? "Linux" : "Windows"})`;
 
   const pill = document.getElementById("platformPill");
   if (pill) pill.textContent = `sing-box · ${isLinux ? "linux" : "windows"}`;
@@ -2353,7 +2353,7 @@ applyPlatformDefaults();
     const resolved = theme === "light" ? "light" : "dark";
     root.setAttribute("data-theme", resolved);
     if (metaTheme) {
-      metaTheme.setAttribute("content", resolved === "light" ? "#F4F6FA" : "#080A0F");
+      metaTheme.setAttribute("content", resolved === "light" ? "#F6F7F9" : "#0D0E11");
     }
     if (toggleLabel) {
       toggleLabel.textContent = resolved === "dark" ? "Light" : "Dark";
